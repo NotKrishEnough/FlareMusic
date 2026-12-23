@@ -1417,9 +1417,9 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
 }
 @Composable private fun LibraryScreen(tracks: List<Track>, loading: Boolean, favouriteTracks: List<Track>, youtubePlaylists: List<YouTubePlaylist>, googleStatus: String, playlistLoading: Boolean, playlistError: String, selectedPlaylist: YouTubePlaylist?, selectedPlaylistTracks: List<YouTubePlaylistTrack>, selectedPlaylistLoading: Boolean, selectedPlaylistError: String, openPlaylist: (YouTubePlaylist) -> Unit, closePlaylist: () -> Unit, playPlaylistTrack: (YouTubePlaylistTrack) -> Unit, play: (Track) -> Unit, search: () -> Unit, refresh: () -> Unit, refreshPlaylists: () -> Unit, connectYouTube: () -> Unit) {
     val libraryContext = LocalContext.current
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 18.dp)) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text("Your library", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, color = MaterialTheme.colorScheme.onSurface) }
+            Column(Modifier.weight(1f)) { Text("Library", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.2).sp, color = MaterialTheme.colorScheme.onSurface); Text("Your music and playlists", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp)) }
             IconButton(onClick = refresh) { Icon(Icons.Rounded.Refresh, "Refresh", tint = Violet) }
             IconButton(onClick = search) { Icon(Icons.Rounded.Search, "Search", tint = Violet) }
         }
@@ -1462,29 +1462,16 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
         }
         if (playlistError.isNotBlank()) Text(playlistError, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
         if (youtubePlaylists.isNotEmpty()) {
-            LazyColumn(
-                // Use the remaining library viewport instead of capping the playlist
-                // section at 360dp, which leaves a large empty gap below short lists.
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                verticalArrangement = Arrangement.SpaceEvenly,
-                contentPadding = PaddingValues(top = 8.dp, bottom = 18.dp)
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(13.dp),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 18.dp, end = 4.dp)
             ) {
                 items(youtubePlaylists, key = { it.id }) { playlist ->
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(if (FlarePreferences.playlistStyle.intValue == 1) 20.dp else 14.dp))
-                            .background(if (FlarePreferences.playlistStyle.intValue == 1) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .38f) else Color.Transparent)
-                            .border(if (FlarePreferences.playlistStyle.intValue == 1) 1.dp else 0.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(20.dp))
-                            .clickable { openPlaylist(playlist) }
-                            .padding(horizontal = if (FlarePreferences.playlistStyle.intValue == 2) 2.dp else 8.dp, vertical = if (FlarePreferences.playlistStyle.intValue == 2) 4.dp else 7.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Artwork(playlist.thumbnail, Modifier.size(if (FlarePreferences.playlistStyle.intValue == 2) 58.dp else 72.dp).clip(RoundedCornerShape(14.dp)))
-                        Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp)) {
-                            Text(playlist.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(if (playlist.itemCount > 0) "${playlist.itemCount} tracks" else playlist.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
-                        }
-                        Icon(Icons.Rounded.ChevronRight, contentDescription = "Open playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(26.dp))
+                    Column(Modifier.width(148.dp).clickable { openPlaylist(playlist) }) {
+                        Artwork(playlist.thumbnail, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(11.dp)))
+                        Text(playlist.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                        Text(if (playlist.itemCount > 0) "${playlist.itemCount} tracks" else playlist.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
                     }
                 }
             }
@@ -1495,8 +1482,8 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
 }
 
 @Composable private fun TrackRow(track: Track, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).clickable(onClick = onClick).padding(horizontal = 7.dp, vertical = if (FlarePreferences.compact.value) 4.dp else 9.dp), verticalAlignment = Alignment.CenterVertically) {
-        Artwork(track.artwork, Modifier.size(50.dp).clip(RoundedCornerShape(13.dp)))
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(onClick = onClick).padding(horizontal = 7.dp, vertical = if (FlarePreferences.compact.value) 4.dp else 9.dp), verticalAlignment = Alignment.CenterVertically) {
+        Artwork(track.artwork, Modifier.size(48.dp).clip(RoundedCornerShape(8.dp)))
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(track.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(track.artist, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
