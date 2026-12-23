@@ -609,7 +609,7 @@ private fun GlassAmbientLayer(
                 val miniShape = RoundedCornerShape(50.dp)
                 Box(
                     Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 3.dp)
-                        .height(64.dp)
+                        .height(60.dp)
                         .clip(miniShape)
                         .clickable { playerExpanded = true }
                 ) {
@@ -686,7 +686,7 @@ private fun GlassAmbientLayer(
                     Box(
                         Modifier
                             .width(pillWidth)
-                            .height(54.dp)
+                            .height(62.dp)
                             .clip(RoundedCornerShape(28.dp))
                             .background(
                                 if (FlarePreferences.glassEffects.value) Color.Transparent
@@ -727,7 +727,7 @@ private fun GlassAmbientLayer(
                             Modifier
                                 .offset(x = indicatorX, y = 6.dp)
                                 .width(itemWidth - 16.dp)
-                                .height(42.dp)
+                                .height(52.dp)
                                 .clip(RoundedCornerShape(20.dp))
                                 .background(Brush.linearGradient(listOf(Color.White.copy(alpha = .20f), Violet.copy(alpha = .22f), Color.White.copy(alpha = .08f))))
                                 .border(1.dp, Color.White.copy(alpha = .20f), RoundedCornerShape(20.dp))
