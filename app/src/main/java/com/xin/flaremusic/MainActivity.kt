@@ -868,7 +868,7 @@ private fun GlassAmbientLayer(
         Text("Settings", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, color = MaterialTheme.colorScheme.onSurface)
         Text("Make FlareMusic yours.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, modifier = Modifier.padding(top = 5.dp, bottom = 24.dp))
         Text("APPEARANCE", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(bottom = 9.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f)).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).clickable {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).clickable {
             FlarePreferences.darkMode.value = !FlarePreferences.darkMode.value
             settingsContext.getSharedPreferences("flare_settings", android.content.Context.MODE_PRIVATE).edit().putBoolean("dark_mode", FlarePreferences.darkMode.value).apply()
         }.padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -884,13 +884,13 @@ private fun GlassAmbientLayer(
                 settingsContext.getSharedPreferences("flare_settings", android.content.Context.MODE_PRIVATE).edit().putBoolean("dark_mode", it).apply()
             })
         }
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f)).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).clickable { onAmoledChange(!amoled) }.padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).clickable { onAmoledChange(!amoled) }.padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.outlineVariant), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.DarkMode, null, tint = Mint) }
             Column(Modifier.weight(1f).padding(start = 13.dp)) { Text("AMOLED mode", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold); Text("Pure black backgrounds", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp)) }
             Switch(checked = amoled, onCheckedChange = onAmoledChange)
         }
         Text("Material You colours adapt to your wallpaper on supported Android versions.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp, bottom = 14.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f)).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).clickable {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).clickable {
             FlarePreferences.dynamicColors.value = !FlarePreferences.dynamicColors.value
             settingsContext.getSharedPreferences("flare_settings", android.content.Context.MODE_PRIVATE).edit().putBoolean("dynamic_colors", FlarePreferences.dynamicColors.value).apply()
         }.padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -905,7 +905,7 @@ private fun GlassAmbientLayer(
         }
         Text("Choose a preset or let Android generate a palette from your wallpaper.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp, bottom = 20.dp))
         Text("PERSONALIZATION", color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(bottom = 9.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f)).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
             Text("Accent colour", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Text("Choose the colour used for highlights and controls.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 13.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(13.dp)) {
@@ -936,7 +936,7 @@ private fun GlassAmbientLayer(
             }
         }
         Text("INTERFACE", color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(top = 20.dp, bottom = 9.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f)).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
             Text("Home screen layout", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Text("Choose how much space the home screen uses.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -1019,7 +1019,7 @@ private fun GlassAmbientLayer(
             }
         }
         Text("PLAYER & NAVIGATION", color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(top = 20.dp, bottom = 9.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f)).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
             Text("Progress bar style", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Text("Change how playback progress looks in the full player.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1063,7 +1063,7 @@ private fun GlassAmbientLayer(
             }
         }
         Text("PLAYER GESTURES", color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(top = 20.dp, bottom = 9.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f)).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text("Swipe down to minimize", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold); Text("Pull down anywhere in the full player", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
                 Switch(checked = FlarePreferences.swipeToMinimize.value, onCheckedChange = {
@@ -1081,7 +1081,7 @@ private fun GlassAmbientLayer(
             }
         }
         Text("YOUTUBE MUSIC", color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(bottom = 9.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f)).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.MusicNote, null, tint = Mint, modifier = Modifier.size(25.dp))
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -1102,7 +1102,7 @@ private fun GlassAmbientLayer(
             if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
         }
         Text("UPDATES", color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(top = 20.dp, bottom = 9.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .42f)).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).clickable(enabled = !checkingUpdates) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).clickable(enabled = !checkingUpdates) {
             checkingUpdates = true
             updateScope.launch {
                 try {
@@ -1209,7 +1209,7 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
             else if (kotlin.math.abs(horizontal) > 85f && swipeToChangeTracks) { if (horizontal < 0f) onNext() else onPrevious() }
             dragX = 0f; dragY = 0f
         }, onDragCancel = { dragX = 0f; dragY = 0f }) { _, amount -> dragX += amount.x; dragY += amount.y }
-    }.background(Brush.verticalGradient(listOf(MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surface, MaterialTheme.colorScheme.surface)))) {
+    }.background(MaterialTheme.colorScheme.background)) {\n        GlassAmbientLayer(Modifier.fillMaxSize(), artwork = track.artwork, accent = MaterialTheme.colorScheme.primary, radius = 44f)
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().displayCutoutPadding().padding(horizontal = 24.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, "Collapse player", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(30.dp)) }
@@ -1222,7 +1222,7 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
                 IconButton(onClick = { showQueue = true }) { Icon(Icons.Rounded.QueueMusic, "Queue", tint = MaterialTheme.colorScheme.onSurface) }
             }
             Spacer(Modifier.weight(.65f))
-            Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(horizontal = 8.dp).clip(RoundedCornerShape(30.dp)).background(Brush.linearGradient(listOf(MaterialTheme.colorScheme.surfaceVariant, MaterialTheme.colorScheme.surface))).padding(10.dp)) {
+            Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(horizontal = 8.dp).clip(RoundedCornerShape(30.dp)).liquidGlass(RoundedCornerShape(30.dp), tint = MaterialTheme.colorScheme.primary).padding(10.dp)) {
                 Artwork(track.artwork, Modifier.fillMaxSize().clip(RoundedCornerShape(23.dp)))
             }
             Spacer(Modifier.weight(.65f))
@@ -1393,7 +1393,7 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
             Column(
                 Modifier.weight(1f)
                     .clip(RoundedCornerShape(radius))
-                    .background(colors.surfaceContainer)
+                    .liquidGlass(RoundedCornerShape(radius), tint = accent)
                     .border(1.dp, colors.outlineVariant.copy(alpha = .65f), RoundedCornerShape(radius))
                     .clickable { openLibrary() }
                     .padding(17.dp)
@@ -1415,7 +1415,7 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
             Column(
                 Modifier.weight(1f)
                     .clip(RoundedCornerShape(radius))
-                    .background(colors.surfaceContainer)
+                    .liquidGlass(RoundedCornerShape(radius), tint = accent)
                     .border(1.dp, colors.outlineVariant.copy(alpha = .65f), RoundedCornerShape(radius))
                     .clickable { openLibrary() }
                     .padding(17.dp)
@@ -1455,7 +1455,7 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
             Row(
                 Modifier.fillMaxWidth()
                     .clip(RoundedCornerShape(18.dp))
-                    .background(colors.surfaceContainer.copy(alpha = .72f))
+                    .liquidGlass(RoundedCornerShape(18.dp), tint = accent, strength = .8f)
                     .clickable { openLibrary() }
                     .padding(horizontal = 15.dp, vertical = 13.dp),
                 verticalAlignment = Alignment.CenterVertically
