@@ -588,7 +588,7 @@ private fun GlassAmbientLayer(
             }
         ) { page ->
             when(page) {
-                "Home" -> HomeScreen(tracks, loading, error, Violet) { selectTab("Library") }
+                "Home" -> HomeScreen(tracks, loading, error, Violet, ::play) { selectTab("Library") }
                 "Search" -> SearchScreen(query, { query = it }, tracks.filter { it.title.contains(query, true) || it.artist.contains(query, true) }, ::play, onlineResults, searching, ::searchOnline, ::playOnline, { trackToAdd = it }, error)
                 "Library" -> LibraryScreen(tracks, loading, tracks.filter { it.id.toString() in favouriteIds }, youtubePlaylists, googleStatus, playlistLoading, playlistError, selectedPlaylist, selectedPlaylistTracks, selectedPlaylistLoading, selectedPlaylistError, ::openYouTubePlaylist, { selectedPlaylist = null; selectedPlaylistTracks = emptyList() }, { item -> playYouTubePlaylistQueue(item) }, ::play, { selectTab("Search") }, { tracks = emptyList(); loading = true }, onSyncPlaylists, onConnectGoogle)
                 else -> SettingsScreen(amoled, onAmoledChange, googleStatus, youtubePlaylists, playlistLoading, playlistError, onConnectGoogle, onSyncPlaylists, onDisconnectYouTube)
@@ -741,19 +741,23 @@ private fun GlassAmbientLayer(
                                 "Settings" to Icons.Rounded.Settings
                             ).forEach { (item, icon) ->
                                 val selected = tab == item
-                                Box(
-                                    Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                        .clickable { selectTab(item) },
-                                    contentAlignment = Alignment.Center
+                                Column(
+                                    Modifier.weight(1f).fillMaxHeight().clickable { selectTab(item) },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
                                 ) {
                                     Icon(
                                         icon,
                                         contentDescription = item,
-                                        tint = if (selected) Violet
-                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                                        modifier = Modifier.size(if (selected) 23.dp else 22.dp)
+                                        tint = if (selected) Violet else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                        modifier = Modifier.size(if (selected) 21.dp else 20.dp)
+                                    )
+                                    Text(
+                                        item,
+                                        color = if (selected) Violet else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                        fontSize = 9.sp,
+                                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                        modifier = Modifier.padding(top = 2.dp)
                                     )
                                 }
                             }
@@ -1281,7 +1285,7 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
     }
 }
 
-@Composable private fun HomeScreen(tracks: List<Track>, loading: Boolean, error: String, accent: Color, openLibrary: () -> Unit) {
+@Composable private fun HomeScreen(tracks: List<Track>, loading: Boolean, error: String, accent: Color, playTrack: (Track) -> Unit, openLibrary: () -> Unit) {
     val colors = MaterialTheme.colorScheme
     val featured = tracks.take(8)
     Column(
@@ -1310,7 +1314,7 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
         if (featured.isNotEmpty()) {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(14.dp), contentPadding = PaddingValues(end = 4.dp)) {
                 items(featured, key = { it.id }) { track ->
-                    Column(Modifier.width(148.dp).clickable(onClick = openLibrary)) {
+                    Column(Modifier.width(148.dp).clickable { playTrack(track) }) {
                         Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(13.dp)).background(colors.surfaceVariant)) {
                             Artwork(track.artwork, Modifier.fillMaxSize())
                         }
