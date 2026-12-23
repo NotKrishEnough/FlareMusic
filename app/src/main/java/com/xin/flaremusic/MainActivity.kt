@@ -643,8 +643,7 @@ private fun GlassAmbientLayer(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box {
-                            Artwork(current!!.artwork, Modifier.size(42.dp).clip(RoundedCornerShape(21.dp)))
-                            Box(Modifier.align(Alignment.BottomEnd).padding(3.dp).size(7.dp).clip(RoundedCornerShape(50.dp)).background(miniColors.primary))
+                            Artwork(current!!.artwork, Modifier.size(42.dp).clip(RoundedCornerShape(9.dp)))
                         }
                         Column(Modifier.weight(1f).padding(start = 10.dp, end = 6.dp)) {
                             Text(current!!.title, color = miniColors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
@@ -725,7 +724,7 @@ private fun GlassAmbientLayer(
                         // DA-Tunes-style animated selection capsule.
                         Box(
                             Modifier
-                                .offset(x = indicatorX, y = 6.dp)
+                                .offset(x = indicatorX, y = 5.dp)
                                 .width(itemWidth - 16.dp)
                                 .height(52.dp)
                                 .clip(RoundedCornerShape(20.dp))
@@ -1168,7 +1167,9 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
             else if (kotlin.math.abs(horizontal) > 85f && swipeToChangeTracks) { if (horizontal < 0f) onNext() else onPrevious() }
             dragX = 0f; dragY = 0f
         }, onDragCancel = { dragX = 0f; dragY = 0f }) { _, amount -> dragX += amount.x; dragY += amount.y }
-    }.background(MaterialTheme.colorScheme.background)) {\n        Artwork(track.artwork, Modifier.matchParentSize().nativeBlur(72f))\n        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .32f), MaterialTheme.colorScheme.background.copy(alpha = .84f)))))
+    }.background(MaterialTheme.colorScheme.background)) {
+        Artwork(track.artwork, Modifier.matchParentSize().nativeBlur(72f))
+        Box(Modifier.matchParentSize().background(Brush.verticalGradient(listOf(Color.Black.copy(alpha = .32f), MaterialTheme.colorScheme.background.copy(alpha = .84f)))))
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().displayCutoutPadding().padding(horizontal = 24.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, "Collapse player", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(30.dp)) }
