@@ -1,5 +1,9 @@
 # FlareMusic
 
+<p align="center">
+  <img src="docs/images/flaremusic-logo.webp" alt="FlareMusic logo" width="220" />
+</p>
+
 A modern Android music player built with **Kotlin**, **Jetpack Compose**, and **Media3**.
 
 > FlareMusic is under active development. Features and interfaces may change between builds.
@@ -48,7 +52,7 @@ Install Android Studio from the [official Android developer site](https://develo
 Accept the Android SDK licences in Android Studio, or run the following after installing the command-line tools (adjust the SDK path if yours differs):
 
 ```bash
-\$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
+$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
 ```
 
 If your SDK is not at the default location, set the environment variable. For example:
