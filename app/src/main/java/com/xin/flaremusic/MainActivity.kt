@@ -1209,7 +1209,8 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
             else if (kotlin.math.abs(horizontal) > 85f && swipeToChangeTracks) { if (horizontal < 0f) onNext() else onPrevious() }
             dragX = 0f; dragY = 0f
         }, onDragCancel = { dragX = 0f; dragY = 0f }) { _, amount -> dragX += amount.x; dragY += amount.y }
-    }.background(MaterialTheme.colorScheme.background)) {\n        GlassAmbientLayer(Modifier.fillMaxSize(), artwork = track.artwork, accent = MaterialTheme.colorScheme.primary, radius = 44f)
+    }.background(MaterialTheme.colorScheme.background)) {
+        GlassAmbientLayer(Modifier.fillMaxSize(), artwork = track.artwork, accent = MaterialTheme.colorScheme.primary, radius = 44f)
         Column(Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().displayCutoutPadding().padding(horizontal = 24.dp, vertical = 10.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 IconButton(onClick = onClose) { Icon(Icons.Rounded.KeyboardArrowDown, "Collapse player", tint = MaterialTheme.colorScheme.onSurface, modifier = Modifier.size(30.dp)) }
