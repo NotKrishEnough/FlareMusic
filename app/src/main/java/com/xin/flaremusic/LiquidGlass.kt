@@ -27,12 +27,23 @@ fun Modifier.liquidGlass(
     strength: Float = 1f
 ): Modifier = this
     .clip(shape)
+    // Layered highlights create a soft, luminous glass surface without an opaque card fill.
     .background(
         Brush.linearGradient(
             colors = listOf(
-                tint.copy(alpha = 0.105f * strength),
-                Color.White.copy(alpha = 0.045f * strength),
-                tint.copy(alpha = 0.075f * strength)
+                Color.White.copy(alpha = 0.16f * strength),
+                tint.copy(alpha = 0.075f * strength),
+                Color.Transparent,
+                tint.copy(alpha = 0.095f * strength)
+            )
+        )
+    )
+    .background(
+        Brush.radialGradient(
+            colors = listOf(
+                Color.White.copy(alpha = 0.12f * strength),
+                tint.copy(alpha = 0.035f * strength),
+                Color.Transparent
             )
         )
     )
@@ -40,9 +51,10 @@ fun Modifier.liquidGlass(
         width = 1.dp,
         brush = Brush.linearGradient(
             colors = listOf(
-                Color.White.copy(alpha = 0.30f * strength),
-                Color.White.copy(alpha = 0.075f * strength),
-                tint.copy(alpha = 0.18f * strength)
+                Color.White.copy(alpha = 0.42f * strength),
+                Color.White.copy(alpha = 0.10f * strength),
+                tint.copy(alpha = 0.22f * strength),
+                Color.White.copy(alpha = 0.18f * strength)
             )
         ),
         shape = shape
