@@ -106,7 +106,7 @@ object YouTubePlaylists {
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
                 val detail = runCatching { JSONObject(raw).optJSONObject("error")?.optString("message").orEmpty() }.getOrDefault("")
-                val safeDetail = detail.take(140).replace(Regex("\s+"), " ")
+                val safeDetail = detail.take(140).replace(Regex("""\s+"""), " ")
                 throw IllegalStateException(
                     if (safeDetail.isNotBlank()) "YouTube Music rejected the playlist request (HTTP ${response.code}): $safeDetail"
                     else "YouTube Music rejected the playlist request (HTTP ${response.code}). Please reconnect and retry."
