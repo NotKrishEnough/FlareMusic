@@ -720,10 +720,24 @@ private fun GlassAmbientLayer(
         // Overlay the floating player/navigation on top of the page. Scaffold.bottomBar
         // reserves layout height even when the bar is visually floating, which caused
         // the large empty strip above the navigation bar.
+        val bottomGlassColor = MaterialTheme.colorScheme.surface
+        val bottomGlassShape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
         Column(
             Modifier.align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
+                .then(
+                    if (FlarePreferences.glassEffects.value) {
+                        Modifier.drawBackdrop(
+                            backdrop = glassBackdrop,
+                            shape = { bottomGlassShape },
+                            effects = { blur(24.dp.toPx()) },
+                            highlight = { Highlight.Default.copy(alpha = .68f) },
+                            shadow = { null },
+                            onDrawSurface = { drawRect(bottomGlassColor.copy(alpha = .13f)) }
+                        ).border(1.dp, Color.White.copy(alpha = .10f), bottomGlassShape)
+                    } else Modifier
+                )
                 .padding(bottom = 12.dp)
         ) {
             if (current != null && FlarePreferences.showMiniPlayer.value) {
@@ -744,9 +758,9 @@ private fun GlassAmbientLayer(
                                     },
                                     highlight = { Highlight.Default.copy(alpha = .82f) },
                                     shadow = { null },
-                                    onDrawSurface = { drawRect(miniColors.surface.copy(alpha = .24f)) }
+                                    onDrawSurface = { drawRect(miniColors.surface.copy(alpha = .12f)) }
                                 )
-                            } else Modifier.clip(miniShape).background(miniColors.surface.copy(alpha = .96f))
+                            } else Modifier.clip(miniShape).background(miniColors.surface.copy(alpha = .22f))
                         )
                         .clickable { playerExpanded = true }
                 ) {
@@ -825,12 +839,12 @@ private fun GlassAmbientLayer(
                                         highlight = { Highlight.Default.copy(alpha = .88f) },
                                         shadow = { null },
                                         onDrawSurface = {
-                                            drawRect(navSurfaceColor.copy(alpha = .22f))
+                                            drawRect(navSurfaceColor.copy(alpha = .12f))
                                         }
                                     )
                                 } else {
                                     Modifier.clip(navShape)
-                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = .96f))
+                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = .22f))
                                         .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .30f), navShape)
                                 }
                             )
