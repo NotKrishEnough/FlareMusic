@@ -717,6 +717,26 @@ private fun GlassAmbientLayer(
 
         }
 
+        // Subtle bottom glass tint only. No backdrop blur here: the page remains sharp
+        // while the area immediately behind the floating controls gets a soft transition.
+        if (FlarePreferences.glassEffects.value) {
+            val bottomTint = MaterialTheme.colorScheme.surface
+            Box(
+                Modifier.align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(170.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Transparent,
+                                bottomTint.copy(alpha = .035f),
+                                bottomTint.copy(alpha = .10f)
+                            )
+                        )
+                    )
+            )
+        }
+
         // Overlay the floating player/navigation on top of the page.
         Column(
             Modifier.align(Alignment.BottomCenter)
