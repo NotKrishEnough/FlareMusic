@@ -777,9 +777,19 @@ private fun GlassAmbientLayer(
                     val itemWidth = pillWidth / 4
                     val selectedIndex = listOf("Home", "Search", "Library", "Settings").indexOf(tab).coerceAtLeast(0)
                     val navStyle = FlarePreferences.navStyle.intValue.coerceIn(0, 2)
-                    val navHeight = when (navStyle) { 1 -> 58.dp; 2 -> 52.dp; else -> 62.dp }
-                    val navShape = when (navStyle) { 1 -> RoundedCornerShape(19.dp); 2 -> RoundedCornerShape(25.dp); else -> RoundedCornerShape(32.dp) }
-                    val indicatorHeight = when (navStyle) { 1 -> 42.dp; 2 -> 34.dp; else -> 52.dp }
+                    // Keep the three presets visually distinct, not just a few dp apart.
+                    val navHeight = when (navStyle) { 1 -> 60.dp; 2 -> 48.dp; else -> 66.dp }
+                    val navShape = when (navStyle) {
+                        1 -> RoundedCornerShape(15.dp) // Flat: compact rounded rectangle
+                        2 -> RoundedCornerShape(20.dp) // Slim: low-profile capsule
+                        else -> RoundedCornerShape(36.dp) // Pill: full capsule
+                    }
+                    val indicatorHeight = when (navStyle) { 1 -> 44.dp; 2 -> 34.dp; else -> 56.dp }
+                    val indicatorShape = when (navStyle) {
+                        1 -> RoundedCornerShape(11.dp)
+                        2 -> RoundedCornerShape(15.dp)
+                        else -> RoundedCornerShape(28.dp)
+                    }
                     val indicatorY = (navHeight - indicatorHeight) / 2
                     val indicatorX by animateDpAsState(
                         targetValue = itemWidth * selectedIndex + 8.dp,
@@ -829,9 +839,17 @@ private fun GlassAmbientLayer(
                                 .offset(x = indicatorX, y = indicatorY)
                                 .width(itemWidth - 16.dp)
                                 .height(indicatorHeight)
-                                .clip(RoundedCornerShape(if (navStyle == 1) 14.dp else 20.dp))
-                                .background(Brush.linearGradient(listOf(Color.White.copy(alpha = .20f), Violet.copy(alpha = .22f), Color.White.copy(alpha = .08f))))
-                                .border(1.dp, Color.White.copy(alpha = .20f), RoundedCornerShape(if (navStyle == 1) 14.dp else 20.dp))
+                                .clip(indicatorShape)
+                                .background(
+                                    Brush.linearGradient(
+                                        listOf(
+                                            Color.White.copy(alpha = if (navStyle == 2) .12f else .22f),
+                                            Violet.copy(alpha = if (navStyle == 1) .18f else .26f),
+                                            Color.White.copy(alpha = .07f)
+                                        )
+                                    )
+                                )
+                                .border(1.dp, Color.White.copy(alpha = if (navStyle == 2) .12f else .24f), indicatorShape)
                         )
 
                         Row(Modifier.fillMaxSize()) {
