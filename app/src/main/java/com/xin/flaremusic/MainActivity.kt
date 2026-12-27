@@ -802,6 +802,7 @@ private fun GlassAmbientLayer(
                         else -> RoundedCornerShape(28.dp)
                     }
                     val indicatorY = (navHeight - indicatorHeight) / 2
+                    val navSurfaceColor = MaterialTheme.colorScheme.surface
                     val indicatorX by animateDpAsState(
                         targetValue = itemWidth * selectedIndex + 8.dp,
                         animationSpec = tween(300, easing = FastOutSlowInEasing),
@@ -824,7 +825,7 @@ private fun GlassAmbientLayer(
                                         highlight = { Highlight.Default.copy(alpha = .88f) },
                                         shadow = { null },
                                         onDrawSurface = {
-                                            drawRect(MaterialTheme.colorScheme.surface.copy(alpha = .22f))
+                                            drawRect(navSurfaceColor.copy(alpha = .22f))
                                         }
                                     )
                                 } else {
