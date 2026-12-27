@@ -65,6 +65,12 @@ import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
+import com.kyant.backdrop.drawBackdrop
+import com.kyant.backdrop.backdrops.layerBackdrop
+import com.kyant.backdrop.backdrops.rememberLayerBackdrop
+import com.kyant.backdrop.effects.blur
+import com.kyant.backdrop.effects.lens
+import com.kyant.backdrop.highlight.Highlight
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
@@ -379,6 +385,7 @@ private fun GlassAmbientLayer(
 
 @Composable private fun FlareTheme(amoled: Boolean, content: @Composable () -> Unit) {
     val context = LocalContext.current
+    val glassBackdrop = rememberLayerBackdrop()
     val darkMode = FlarePreferences.darkMode.value
     val dynamicColors = FlarePreferences.dynamicColors.value
     val accent = FlarePreferences.accents[FlarePreferences.accentIndex.intValue.coerceIn(0, FlarePreferences.accents.lastIndex)]
@@ -686,7 +693,9 @@ private fun GlassAmbientLayer(
     // Keep the edge-to-edge system navigation area transparent. Individual screens
     // paint their own content surfaces; the root must not add an opaque full-window layer.
     Box(Modifier.fillMaxSize()) {
-    Box(Modifier.fillMaxSize()) {
+        // Record only the scrolling/page content as the glass source. Floating
+        // controls are siblings so they never sample themselves recursively.
+        Box(Modifier.fillMaxSize().layerBackdrop(glassBackdrop)) {
         AnimatedContent(
             targetState = tab,
             modifier = Modifier.fillMaxSize().padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()),
@@ -706,6 +715,8 @@ private fun GlassAmbientLayer(
             }
         }
 
+        }
+
         // Overlay the floating player/navigation on top of the page. Scaffold.bottomBar
         // reserves layout height even when the bar is visually floating, which caused
         // the large empty strip above the navigation bar.
@@ -722,23 +733,23 @@ private fun GlassAmbientLayer(
                 Box(
                     Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 3.dp)
                         .height(60.dp)
-                        .clip(miniShape)
+                        .then(
+                            if (FlarePreferences.glassEffects.value) {
+                                Modifier.drawBackdrop(
+                                    backdrop = glassBackdrop,
+                                    shape = { miniShape },
+                                    effects = {
+                                        blur(18.dp.toPx())
+                                        lens(16.dp.toPx(), 24.dp.toPx(), chromaticAberration = true)
+                                    },
+                                    highlight = { Highlight.Default.copy(alpha = .82f) },
+                                    shadow = { null },
+                                    onDrawSurface = { drawRect(miniColors.surface.copy(alpha = .24f)) }
+                                )
+                            } else Modifier.clip(miniShape).background(miniColors.surface.copy(alpha = .96f))
+                        )
                         .clickable { playerExpanded = true }
                 ) {
-                    // Keep the mini-player glassy regardless of the global glass toggle.
-                    // The artwork is blurred beneath a translucent tint for a frosted-glass pill.
-                    if (FlarePreferences.glassEffects.value) {
-                        GlassAmbientLayer(
-                            Modifier.matchParentSize(),
-                            artwork = current!!.artwork,
-                            accent = miniColors.primary,
-                            radius = 22f,
-                            shape = miniShape
-                        )
-                    } else {
-                        Box(Modifier.matchParentSize().background(miniColors.surface.copy(alpha = .20f)))
-                    }
-
                     Column(Modifier.fillMaxWidth()) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
@@ -801,55 +812,53 @@ private fun GlassAmbientLayer(
                         Modifier
                             .width(pillWidth)
                             .height(navHeight)
-                            .clip(navShape)
-                            .background(
-                                if (FlarePreferences.glassEffects.value) Color.Transparent
-                                else MaterialTheme.colorScheme.surface.copy(alpha = .96f)
-                            )
-                            .border(
-                                1.dp,
-                                if (FlarePreferences.glassEffects.value) Color.Transparent else MaterialTheme.colorScheme.outline.copy(alpha = 0.30f),
-                                navShape
+                            .then(
+                                if (FlarePreferences.glassEffects.value) {
+                                    Modifier.drawBackdrop(
+                                        backdrop = glassBackdrop,
+                                        shape = { navShape },
+                                        effects = {
+                                            blur(20.dp.toPx())
+                                            lens(18.dp.toPx(), 26.dp.toPx(), chromaticAberration = true)
+                                        },
+                                        highlight = { Highlight.Default.copy(alpha = .88f) },
+                                        shadow = { null },
+                                        onDrawSurface = {
+                                            drawRect(MaterialTheme.colorScheme.surface.copy(alpha = .22f))
+                                        }
+                                    )
+                                } else {
+                                    Modifier.clip(navShape)
+                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = .96f))
+                                        .border(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .30f), navShape)
+                                }
                             )
                     ) {
-                        if (FlarePreferences.glassEffects.value) {
-                            GlassAmbientLayer(
-                                Modifier.matchParentSize(),
-                                artwork = current?.artwork,
-                                accent = MaterialTheme.colorScheme.primary,
-                                radius = 25f,
-                                shape = navShape
-                            )
-                            Box(
-                                Modifier.matchParentSize()
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(
-                                                Color.White.copy(alpha = .10f),
-                                                MaterialTheme.colorScheme.surface.copy(alpha = .08f),
-                                                MaterialTheme.colorScheme.primary.copy(alpha = .07f)
-                                            )
-                                        )
-                                    )
-                            )
-                        }
                         // DA-Tunes-style animated selection capsule.
                         Box(
                             Modifier
                                 .offset(x = indicatorX, y = indicatorY)
                                 .width(itemWidth - 16.dp)
                                 .height(indicatorHeight)
-                                .clip(indicatorShape)
-                                .background(
-                                    Brush.linearGradient(
-                                        listOf(
-                                            Color.White.copy(alpha = if (navStyle == 2) .12f else .22f),
-                                            Violet.copy(alpha = if (navStyle == 1) .18f else .26f),
-                                            Color.White.copy(alpha = .07f)
+                                .then(
+                                    if (FlarePreferences.glassEffects.value) {
+                                        Modifier.drawBackdrop(
+                                            backdrop = glassBackdrop,
+                                            shape = { indicatorShape },
+                                            effects = {
+                                                blur(7.dp.toPx())
+                                                lens(9.dp.toPx(), 14.dp.toPx(), chromaticAberration = true)
+                                            },
+                                            highlight = { Highlight.Default.copy(alpha = .72f) },
+                                            shadow = { null },
+                                            onDrawSurface = { drawRect(Violet.copy(alpha = .22f)) }
                                         )
-                                    )
+                                    } else {
+                                        Modifier.clip(indicatorShape)
+                                            .background(Violet.copy(alpha = .16f))
+                                            .border(1.dp, Violet.copy(alpha = .28f), indicatorShape)
+                                    }
                                 )
-                                .border(1.dp, Color.White.copy(alpha = if (navStyle == 2) .12f else .24f), indicatorShape)
                         )
 
                         Row(Modifier.fillMaxSize()) {
