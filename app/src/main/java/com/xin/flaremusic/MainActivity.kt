@@ -645,7 +645,7 @@ private fun GlassAmbientLayer(
     Box(Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = tab,
-            modifier = Modifier.fillMaxSize().padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding(), bottom = 156.dp),
+            modifier = Modifier.fillMaxSize().padding(top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()),
             label = "page",
             transitionSpec = {
                 if (FlarePreferences.animations.value) {
