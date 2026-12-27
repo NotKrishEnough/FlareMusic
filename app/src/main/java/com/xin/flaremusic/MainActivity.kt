@@ -50,6 +50,7 @@ import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.platform.LocalContext
@@ -386,6 +387,11 @@ private fun GlassAmbientLayer(
         }
         val activity = context as? android.app.Activity
         activity?.window?.let { window ->
+            // Transparent system bars reveal the window background. Keep it in sync
+            // with the active Compose theme instead of the manifest's light default.
+            window.setBackgroundDrawable(
+                android.graphics.drawable.ColorDrawable(scheme.background.toArgb())
+            )
             WindowCompat.getInsetsController(window, window.decorView).apply {
                 isAppearanceLightStatusBars = !darkMode
                 isAppearanceLightNavigationBars = !darkMode
