@@ -317,7 +317,7 @@ private fun GlassAmbientLayer(
                     .matchParentSize()
                     .background(
                         Brush.radialGradient(
-                            listOf(accent.copy(alpha = .48f), MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .82f))
+                            listOf(accent.copy(alpha = .30f), MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .22f))
                         )
                     )
                     .nativeBlur(radius)
@@ -326,7 +326,7 @@ private fun GlassAmbientLayer(
         Box(
             Modifier
                 .matchParentSize()
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = .46f))
+                .background(MaterialTheme.colorScheme.surface.copy(alpha = .16f))
         )
     }
 }
@@ -681,7 +681,7 @@ private fun GlassAmbientLayer(
                             radius = 22f
                         )
                     } else {
-                        Box(Modifier.matchParentSize().background(miniColors.surfaceVariant))
+                        Box(Modifier.matchParentSize().background(miniColors.surface.copy(alpha = .20f)))
                     }
                     Box(
                         Modifier.matchParentSize()
@@ -763,28 +763,24 @@ private fun GlassAmbientLayer(
                             )
                     ) {
                         if (FlarePreferences.glassEffects.value && navStyle != 1) {
+                            GlassAmbientLayer(
+                                Modifier.matchParentSize(),
+                                artwork = current?.artwork,
+                                accent = MaterialTheme.colorScheme.primary,
+                                radius = 25f
+                            )
                             Box(
                                 Modifier.matchParentSize()
-                                    .clip(navShape)
-                            ) {
-                                Box(
-                                    Modifier
-                                        .matchParentSize()
-                                        .background(
-                                            Brush.radialGradient(
-                                                listOf(
-                                                    Violet.copy(alpha = .30f),
-                                                    MaterialTheme.colorScheme.surface.copy(alpha = .70f)
-                                                )
+                                    .background(
+                                        Brush.linearGradient(
+                                            listOf(
+                                                Color.White.copy(alpha = .10f),
+                                                MaterialTheme.colorScheme.surface.copy(alpha = .08f),
+                                                MaterialTheme.colorScheme.primary.copy(alpha = .07f)
                                             )
                                         )
-                                        .nativeBlur(28f)
-                                )
-                                Box(
-                                    Modifier.matchParentSize()
-                                        .background(MaterialTheme.colorScheme.surface.copy(alpha = .38f))
-                                )
-                            }
+                                    )
+                            )
                         }
                         // DA-Tunes-style animated selection capsule.
                         Box(
