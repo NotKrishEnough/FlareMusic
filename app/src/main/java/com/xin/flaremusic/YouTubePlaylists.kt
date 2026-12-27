@@ -106,7 +106,7 @@ object YouTubePlaylists {
             val raw = response.body?.string().orEmpty()
             if (!response.isSuccessful) {
                 val detail = runCatching { JSONObject(raw).optJSONObject("error")?.optString("message").orEmpty() }.getOrDefault("")
-                val safeDetail = detail.take(140).replace(Regex("\\s+"), " ")
+                val safeDetail = detail.take(140).replace(Regex("\s+"), " ")
                 throw IllegalStateException(
                     if (safeDetail.isNotBlank()) "YouTube Music rejected the playlist request (HTTP ${response.code}): $safeDetail"
                     else "YouTube Music rejected the playlist request (HTTP ${response.code}). Please reconnect and retry."
@@ -182,7 +182,7 @@ object YouTubePlaylists {
         val clientVersion = http.newCall(page).execute().use { response ->
             val html = response.body?.string().orEmpty()
             if (!response.isSuccessful) throw IllegalStateException("Couldn't load YouTube Music config (HTTP ${response.code}).")
-            Regex("""["']INNERTUBE_CLIENT_VERSION["']\\s*:\\s*["']([^"']+)["']""")
+            Regex("""["']INNERTUBE_CLIENT_VERSION["']\s*:\s*["']([^"']+)["']""")
                 .find(html)?.groupValues?.get(1) ?: "1.20260304.03.00"
         }
         val timestamp = System.currentTimeMillis() / 1000
@@ -239,7 +239,7 @@ object YouTubePlaylists {
                             .ifBlank { renderer.optJSONObject("navigationEndpoint")?.optJSONObject("watchEndpoint")?.optString("videoId").orEmpty() }
                             .ifBlank {
                                 renderer.optJSONObject("overlay")?.toString()?.let {
-                                    Regex("""["']videoId["']\\s*:\\s*["']([^"']+)["']""").find(it)?.groupValues?.get(1)
+                                    Regex("""["']videoId["']\s*:\s*["']([^"']+)["']""").find(it)?.groupValues?.get(1)
                                 }.orEmpty()
                             }
                         val title = text(renderer.optJSONObject("title")).ifBlank { flexText(renderer, 0) }
@@ -310,9 +310,9 @@ object YouTubePlaylists {
         val (apiKey, clientVersion) = http.newCall(page).execute().use { response ->
             val html = response.body?.string().orEmpty()
             if (!response.isSuccessful) throw IllegalStateException("Couldn't load YouTube Music config (HTTP ${response.code}).")
-            val key = Regex("""["']INNERTUBE_API_KEY["']\\s*:\\s*["']([^"']+)["']""").find(html)?.groupValues?.get(1)
+            val key = Regex("""["']INNERTUBE_API_KEY["']\s*:\s*["']([^"']+)["']""").find(html)?.groupValues?.get(1)
                 ?: throw IllegalStateException("YouTube Music API configuration unavailable.")
-            val version = Regex("""["']INNERTUBE_CLIENT_VERSION["']\\s*:\\s*["']([^"']+)["']""").find(html)?.groupValues?.get(1)
+            val version = Regex("""["']INNERTUBE_CLIENT_VERSION["']\s*:\s*["']([^"']+)["']""").find(html)?.groupValues?.get(1)
                 ?: "1.20260304.03.00"
             key to version
         }
