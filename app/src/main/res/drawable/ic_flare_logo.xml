@@ -2,27 +2,17 @@
     xmlns:aapt="http://schemas.android.com/aapt"
     android:width="108dp"
     android:height="108dp"
-    android:viewportWidth="108"
-    android:viewportHeight="108">
-
-    <!-- Keep all artwork inside the adaptive-icon safe zone -->
-    <path android:pathData="M54,22 A32,32 0,1 1,54 86 A32,32 0,1 1,54 22">
+    android:viewportWidth="512"
+    android:viewportHeight="512">
+    <path android:pathData="M111,183 C111,101 166,54 250,54 L420,54 C420,54 408,109 369,132 C347,145 321,151 292,151 L216,151 L216,222 L344,222 C344,222 332,269 295,290 C275,301 252,307 226,307 L216,307 L216,361 C216,405 188,433 146,433 C110,433 82,405 82,369 C82,332 111,304 148,304 C163,304 176,309 187,317 L187,183 Z">
         <aapt:attr name="android:fillColor">
-            <gradient android:type="linear" android:startX="28" android:startY="24" android:endX="80" android:endY="84">
-                <item android:offset="0" android:color="#FFFFB21A"/>
-                <item android:offset="0.52" android:color="#FFFF4A24"/>
-                <item android:offset="1" android:color="#FFDA176F"/>
+            <gradient android:type="linear" android:startX="90" android:startY="70" android:endX="420" android:endY="430">
+                <item android:offset="0" android:color="#FF7B2CFF"/>
+                <item android:offset="0.48" android:color="#FFD21BDE"/>
+                <item android:offset="1" android:color="#FFFF3D91"/>
             </gradient>
         </aapt:attr>
     </path>
-
-    <!-- Centered audio waveform -->
-    <path android:fillColor="#FFFFFFFF"
-        android:pathData="M35,49 C35,46.8 36.8,45 39,45 C41.2,45 43,46.8 43,49 L43,59 C43,61.2 41.2,63 39,63 C36.8,63 35,61.2 35,59 Z"/>
-    <path android:fillColor="#FFFFFFFF"
-        android:pathData="M47,40 C47,37.8 48.8,36 51,36 C53.2,36 55,37.8 55,40 L55,68 C55,70.2 53.2,72 51,72 C48.8,72 47,70.2 47,68 Z"/>
-    <path android:fillColor="#FFFFFFFF"
-        android:pathData="M59,44 C59,41.8 60.8,40 63,40 C65.2,40 67,41.8 67,44 L67,64 C67,66.2 65.2,68 63,68 C60.8,68 59,66.2 59,64 Z"/>
-    <path android:fillColor="#FFFFFFFF"
-        android:pathData="M71,50 C71,47.8 72.8,46 75,46 C77.2,46 79,47.8 79,50 L79,58 C79,60.2 77.2,62 75,62 C72.8,62 71,60.2 71,58 Z"/>
+    <path android:pathData="M80,336 C32,282 52,211 126,165" android:strokeWidth="10" android:strokeLineCap="round" android:strokeColor="#FF8D2BFF" android:fillColor="#00000000"/>
+    <path android:pathData="M326,399 C408,377 474,329 466,263 C460,218 427,198 394,197" android:strokeWidth="10" android:strokeLineCap="round" android:strokeColor="#FFFF3D9D" android:fillColor="#00000000"/>
 </vector>
