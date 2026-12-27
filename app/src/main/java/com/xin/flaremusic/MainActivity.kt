@@ -1665,9 +1665,9 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
         if (youtubePlaylists.isNotEmpty()) {
             if (playlistStyle == 0) {
                 LazyColumn(
-                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                    modifier = Modifier.fillMaxWidth().weight(1f),
                     verticalArrangement = Arrangement.spacedBy(5.dp),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 18.dp)
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 170.dp)
                 ) {
                     items(youtubePlaylists, key = { it.id }) { playlist ->
                         Row(
