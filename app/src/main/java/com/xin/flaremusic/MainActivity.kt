@@ -310,25 +310,69 @@ private fun GlassAmbientLayer(
     radius: Float = 26f,
     shape: RoundedCornerShape = RoundedCornerShape(24.dp)
 ) {
+    val glassBlur = (radius * 2.8f).coerceIn(64f, 96f)
+    val dark = !FlarePreferences.darkMode.value
     Box(modifier.clip(shape)) {
+        // Blur the album-art backdrop substantially; small radii looked like a sharp
+        // wallpaper rather than frosted glass on high-density Android displays.
         if (artwork != null) {
-            Artwork(artwork, Modifier.matchParentSize().nativeBlur(radius))
+            Artwork(artwork, Modifier.matchParentSize().nativeBlur(glassBlur))
         } else {
             Box(
                 Modifier
                     .matchParentSize()
                     .background(
                         Brush.radialGradient(
-                            listOf(accent.copy(alpha = .30f), MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .22f))
+                            listOf(accent.copy(alpha = .34f), MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .18f), Color.Transparent)
                         )
                     )
-                    .nativeBlur(radius)
+                    .nativeBlur(glassBlur)
             )
         }
+        // Translucent body tint plus soft colour bloom and a distinct specular reflection.
         Box(
-            Modifier
-                .matchParentSize()
-                .background(MaterialTheme.colorScheme.surface.copy(alpha = .16f))
+            Modifier.matchParentSize().background(
+                Brush.linearGradient(
+                    colors = listOf(
+                        MaterialTheme.colorScheme.surface.copy(alpha = if (dark) .20f else .12f),
+                        Color.White.copy(alpha = .075f),
+                        accent.copy(alpha = .075f),
+                        MaterialTheme.colorScheme.surface.copy(alpha = .18f)
+                    )
+                )
+            )
+        )
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.radialGradient(
+                    colors = listOf(Color.White.copy(alpha = .16f), accent.copy(alpha = .07f), Color.Transparent)
+                )
+            )
+        )
+        Box(
+            Modifier.matchParentSize().background(
+                Brush.verticalGradient(
+                    0f to Color.White.copy(alpha = .28f),
+                    .10f to Color.White.copy(alpha = .10f),
+                    .42f to Color.Transparent,
+                    .82f to MaterialTheme.colorScheme.surface.copy(alpha = .035f),
+                    1f to MaterialTheme.colorScheme.surface.copy(alpha = .16f)
+                )
+            )
+        )
+        Box(
+            Modifier.matchParentSize().border(
+                1.dp,
+                Brush.linearGradient(
+                    listOf(
+                        Color.White.copy(alpha = .48f),
+                        Color.White.copy(alpha = .14f),
+                        accent.copy(alpha = .24f),
+                        Color.White.copy(alpha = .30f)
+                    )
+                ),
+                shape
+            )
         )
     }
 }
@@ -694,22 +738,7 @@ private fun GlassAmbientLayer(
                     } else {
                         Box(Modifier.matchParentSize().background(miniColors.surface.copy(alpha = .20f)))
                     }
-                    Box(
-                        Modifier.matchParentSize()
-                            .background(
-                                Brush.linearGradient(
-                                    listOf(
-                                        Color.White.copy(alpha = .12f),
-                                        miniColors.surface.copy(alpha = .10f),
-                                        miniColors.primary.copy(alpha = .10f)
-                                    )
-                                )
-                            )
-                    )
-                    Box(
-                        Modifier.matchParentSize()
-                            .border(1.dp, Color.White.copy(alpha = .22f), miniShape)
-                    ) {}
+
                     Column(Modifier.fillMaxWidth()) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
@@ -764,16 +793,16 @@ private fun GlassAmbientLayer(
                             .height(navHeight)
                             .clip(navShape)
                             .background(
-                                if (FlarePreferences.glassEffects.value && navStyle != 1) Color.Transparent
+                                if (FlarePreferences.glassEffects.value) Color.Transparent
                                 else MaterialTheme.colorScheme.surface.copy(alpha = .96f)
                             )
                             .border(
                                 1.dp,
-                                MaterialTheme.colorScheme.outline.copy(alpha = 0.30f),
+                                if (FlarePreferences.glassEffects.value) Color.Transparent else MaterialTheme.colorScheme.outline.copy(alpha = 0.30f),
                                 navShape
                             )
                     ) {
-                        if (FlarePreferences.glassEffects.value && navStyle != 1) {
+                        if (FlarePreferences.glassEffects.value) {
                             GlassAmbientLayer(
                                 Modifier.matchParentSize(),
                                 artwork = current?.artwork,
