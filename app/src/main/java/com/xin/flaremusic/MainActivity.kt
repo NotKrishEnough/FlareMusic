@@ -1554,17 +1554,48 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
             }
         }
         if (playlistError.isNotBlank()) Text(playlistError, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
+        val playlistStyle = FlarePreferences.playlistStyle.intValue.coerceIn(0, 2)
         if (youtubePlaylists.isNotEmpty()) {
-            LazyRow(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(13.dp),
-                contentPadding = PaddingValues(top = 8.dp, bottom = 18.dp, end = 4.dp)
-            ) {
-                items(youtubePlaylists, key = { it.id }) { playlist ->
-                    Column(Modifier.width(148.dp).clip(RoundedCornerShape(16.dp)).flareSurface(RoundedCornerShape(16.dp), tint = Violet, strength = .58f).clickable { openPlaylist(playlist) }.padding(7.dp)) {
-                        Artwork(playlist.thumbnail, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(11.dp)))
-                        Text(playlist.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
-                        Text(if (playlist.itemCount > 0) "${playlist.itemCount} tracks" else playlist.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+            if (playlistStyle == 0) {
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 360.dp),
+                    verticalArrangement = Arrangement.spacedBy(5.dp),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 18.dp)
+                ) {
+                    items(youtubePlaylists, key = { it.id }) { playlist ->
+                        Row(
+                            Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp))
+                                .flareSurface(RoundedCornerShape(15.dp), tint = Violet, strength = .55f)
+                                .clickable { openPlaylist(playlist) }
+                                .padding(8.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Artwork(playlist.thumbnail, Modifier.size(62.dp).clip(RoundedCornerShape(11.dp)))
+                            Column(Modifier.weight(1f).padding(start = 12.dp, end = 8.dp)) {
+                                Text(playlist.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                Text(if (playlist.itemCount > 0) "${playlist.itemCount} tracks" else playlist.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+                            }
+                            Icon(Icons.Rounded.ChevronRight, "Open playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    }
+                }
+            } else {
+                val cardWidth = if (playlistStyle == 2) 112.dp else 148.dp
+                LazyRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(13.dp),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 18.dp, end = 4.dp)
+                ) {
+                    items(youtubePlaylists, key = { it.id }) { playlist ->
+                        Column(
+                            Modifier.width(cardWidth).clip(RoundedCornerShape(16.dp))
+                                .flareSurface(RoundedCornerShape(16.dp), tint = Violet, strength = .58f)
+                                .clickable { openPlaylist(playlist) }.padding(7.dp)
+                        ) {
+                            Artwork(playlist.thumbnail, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(11.dp)))
+                            Text(playlist.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = if (playlistStyle == 2) 11.sp else 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                            Text(if (playlist.itemCount > 0) "${playlist.itemCount} tracks" else playlist.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+                        }
                     }
                 }
             }
