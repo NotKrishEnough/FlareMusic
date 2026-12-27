@@ -111,6 +111,19 @@ private object FlarePreferences {
     )
 }
 
+@Composable
+private fun Modifier.flareSurface(
+    shape: RoundedCornerShape,
+    tint: Color = Color.White,
+    strength: Float = 1f
+): Modifier = if (FlarePreferences.glassEffects.value) {
+    liquidGlass(shape, tint, strength)
+} else {
+    clip(shape)
+        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .88f), shape)
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f), shape)
+}
+
 data class Track(val id: Long, val title: String, val artist: String, val album: String, val uri: Uri, val duration: Long, val artwork: String? = null)
 
 class MainActivity : ComponentActivity() {
@@ -879,7 +892,7 @@ private fun GlassAmbientLayer(
         Text("Settings", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, color = MaterialTheme.colorScheme.onSurface)
         Text("Make FlareMusic yours.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, modifier = Modifier.padding(top = 5.dp, bottom = 24.dp))
         Text("APPEARANCE", color = MaterialTheme.colorScheme.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(bottom = 9.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).clickable {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).flareSurface(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).clickable {
             FlarePreferences.darkMode.value = !FlarePreferences.darkMode.value
             settingsContext.getSharedPreferences("flare_settings", android.content.Context.MODE_PRIVATE).edit().putBoolean("dark_mode", FlarePreferences.darkMode.value).apply()
         }.padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -895,13 +908,13 @@ private fun GlassAmbientLayer(
                 settingsContext.getSharedPreferences("flare_settings", android.content.Context.MODE_PRIVATE).edit().putBoolean("dark_mode", it).apply()
             })
         }
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).clickable { onAmoledChange(!amoled) }.padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).flareSurface(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).clickable { onAmoledChange(!amoled) }.padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).clip(RoundedCornerShape(14.dp)).background(MaterialTheme.colorScheme.outlineVariant), contentAlignment = Alignment.Center) { Icon(Icons.Rounded.DarkMode, null, tint = Mint) }
             Column(Modifier.weight(1f).padding(start = 13.dp)) { Text("AMOLED mode", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold); Text("Pure black backgrounds", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp)) }
             Switch(checked = amoled, onCheckedChange = onAmoledChange)
         }
         Text("Material You colours adapt to your wallpaper on supported Android versions.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp, bottom = 14.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).clickable {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).flareSurface(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).clickable {
             FlarePreferences.dynamicColors.value = !FlarePreferences.dynamicColors.value
             settingsContext.getSharedPreferences("flare_settings", android.content.Context.MODE_PRIVATE).edit().putBoolean("dynamic_colors", FlarePreferences.dynamicColors.value).apply()
         }.padding(17.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -916,7 +929,7 @@ private fun GlassAmbientLayer(
         }
         Text("Choose a preset or let Android generate a palette from your wallpaper.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp, bottom = 20.dp))
         Text("PERSONALIZATION", color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(bottom = 9.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).flareSurface(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
             Text("Accent colour", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Text("Choose the colour used for highlights and controls.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp, bottom = 13.dp))
             Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(13.dp)) {
@@ -947,7 +960,7 @@ private fun GlassAmbientLayer(
             }
         }
         Text("INTERFACE", color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(top = 20.dp, bottom = 9.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).flareSurface(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
             Text("Home screen layout", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Text("Choose how much space the home screen uses.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -1030,7 +1043,7 @@ private fun GlassAmbientLayer(
             }
         }
         Text("PLAYER & NAVIGATION", color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(top = 20.dp, bottom = 9.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).flareSurface(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
             Text("Progress bar style", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
             Text("Change how playback progress looks in the full player.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp, bottom = 12.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1074,7 +1087,7 @@ private fun GlassAmbientLayer(
             }
         }
         Text("PLAYER GESTURES", color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(top = 20.dp, bottom = 9.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).flareSurface(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f)) { Text("Swipe down to minimize", color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold); Text("Pull down anywhere in the full player", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp) }
                 Switch(checked = FlarePreferences.swipeToMinimize.value, onCheckedChange = {
@@ -1092,7 +1105,7 @@ private fun GlassAmbientLayer(
             }
         }
         Text("YOUTUBE MUSIC", color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(bottom = 9.dp))
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
+        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).flareSurface(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).padding(17.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.MusicNote, null, tint = Mint, modifier = Modifier.size(25.dp))
                 Column(Modifier.weight(1f).padding(start = 12.dp)) {
@@ -1113,7 +1126,7 @@ private fun GlassAmbientLayer(
             if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(top = 10.dp))
         }
         Text("UPDATES", color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(top = 20.dp, bottom = 9.dp))
-        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).liquidGlass(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).clickable(enabled = !checkingUpdates) {
+        Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).flareSurface(RoundedCornerShape(20.dp), tint = Violet, strength = .85f).border(1.dp, Color.White.copy(alpha = .13f), RoundedCornerShape(20.dp)).clickable(enabled = !checkingUpdates) {
             checkingUpdates = true
             updateScope.launch {
                 try {
@@ -1247,7 +1260,7 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
                 IconButton(onClick = { showQueue = true }) { Icon(Icons.Rounded.QueueMusic, "Queue", tint = MaterialTheme.colorScheme.onSurface) }
             }
             Spacer(Modifier.weight(.65f))
-            Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(horizontal = 8.dp).clip(RoundedCornerShape(30.dp)).liquidGlass(RoundedCornerShape(30.dp), tint = MaterialTheme.colorScheme.primary).padding(10.dp)) {
+            Box(Modifier.fillMaxWidth().aspectRatio(1f).padding(horizontal = 8.dp).clip(RoundedCornerShape(30.dp)).flareSurface(RoundedCornerShape(30.dp), tint = MaterialTheme.colorScheme.primary).padding(10.dp)) {
                 Artwork(track.artwork, Modifier.fillMaxSize().clip(RoundedCornerShape(23.dp)))
             }
             Spacer(Modifier.weight(.65f))
@@ -1383,7 +1396,7 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
         if (homeMode == 2) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 listOf(tracks.size.toString() to "Songs", tracks.count { it.artwork != null }.toString() to "With artwork").forEach { (value, label) ->
-                    Column(Modifier.weight(1f).clip(RoundedCornerShape(cardRadius)).liquidGlass(RoundedCornerShape(cardRadius), tint = accent, strength = .8f).padding(15.dp)) {
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(cardRadius)).flareSurface(RoundedCornerShape(cardRadius), tint = accent, strength = .8f).padding(15.dp)) {
                         Text(value, color = colors.onSurface, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
                         Text(label, color = colors.onSurfaceVariant, fontSize = 11.sp)
                     }
@@ -1396,7 +1409,7 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
             LazyRow(horizontalArrangement = Arrangement.spacedBy(if (homeMode == 1) 10.dp else 14.dp), contentPadding = PaddingValues(end = 4.dp)) {
                 items(featured, key = { it.id }) { track ->
                     Column(Modifier.width(featureWidth).clickable { playTrack(track) }) {
-                        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(cardRadius)).liquidGlass(RoundedCornerShape(cardRadius), tint = accent, strength = .65f).background(colors.surfaceVariant)) {
+                        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(cardRadius)).flareSurface(RoundedCornerShape(cardRadius), tint = accent, strength = .65f).background(colors.surfaceVariant)) {
                             Artwork(track.artwork, Modifier.fillMaxSize())
                         }
                         Text(track.title, color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
@@ -1418,7 +1431,7 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
         Spacer(Modifier.height(12.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(Triple(Icons.Rounded.MusicNote, "Songs", "${tracks.size} tracks"), Triple(Icons.Rounded.Favorite, "Favourites", "Your saved music")).forEach { (icon, title, subtitle) ->
-                Column(Modifier.weight(1f).clip(RoundedCornerShape(cardRadius)).liquidGlass(RoundedCornerShape(cardRadius), tint = accent, strength = .72f).clickable(onClick = openLibrary).padding(15.dp)) {
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(cardRadius)).flareSurface(RoundedCornerShape(cardRadius), tint = accent, strength = .72f).clickable(onClick = openLibrary).padding(15.dp)) {
                     Icon(icon, null, tint = accent, modifier = Modifier.size(22.dp))
                     Text(title, color = colors.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 17.dp))
                     Text(subtitle, color = colors.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
@@ -1437,7 +1450,7 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
         TextField(
             value = query,
             onValueChange = onQuery,
-            modifier = Modifier.fillMaxWidth().liquidGlass(RoundedCornerShape(18.dp), tint = Violet, strength = .8f),
+            modifier = Modifier.fillMaxWidth().flareSurface(RoundedCornerShape(18.dp), tint = Violet, strength = .8f),
             placeholder = { Text("Songs, artists, albums") },
             leadingIcon = { Icon(Icons.Rounded.Search, null, tint = colors.onSurfaceVariant) },
             trailingIcon = {
@@ -1482,7 +1495,7 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
                 Text("Search online to discover more music.", color = colors.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
             }
             items(online, key = { it.videoId }) { result ->
-                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).liquidGlass(RoundedCornerShape(15.dp), tint = Violet, strength = .52f).clickable { playOnline(result) }.padding(horizontal = 7.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).flareSurface(RoundedCornerShape(15.dp), tint = Violet, strength = .52f).clickable { playOnline(result) }.padding(horizontal = 7.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Artwork(result.thumbnail, Modifier.size(54.dp).clip(RoundedCornerShape(9.dp)))
                     Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                         Text(result.title, color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
@@ -1516,7 +1529,7 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
             if (selectedPlaylistError.isNotBlank()) Text(selectedPlaylistError, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(vertical = 12.dp))
             LazyColumn(contentPadding = PaddingValues(bottom = 150.dp)) {
                 items(selectedPlaylistTracks, key = { it.videoId }) { item ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).liquidGlass(RoundedCornerShape(14.dp), tint = Violet, strength = .45f).clickable { playPlaylistTrack(item) }.padding(vertical = 8.dp, horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).flareSurface(RoundedCornerShape(14.dp), tint = Violet, strength = .45f).clickable { playPlaylistTrack(item) }.padding(vertical = 8.dp, horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         Artwork(item.thumbnail, Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)))
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text(item.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1548,7 +1561,7 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
                 contentPadding = PaddingValues(top = 8.dp, bottom = 18.dp, end = 4.dp)
             ) {
                 items(youtubePlaylists, key = { it.id }) { playlist ->
-                    Column(Modifier.width(148.dp).clip(RoundedCornerShape(16.dp)).liquidGlass(RoundedCornerShape(16.dp), tint = Violet, strength = .58f).clickable { openPlaylist(playlist) }.padding(7.dp)) {
+                    Column(Modifier.width(148.dp).clip(RoundedCornerShape(16.dp)).flareSurface(RoundedCornerShape(16.dp), tint = Violet, strength = .58f).clickable { openPlaylist(playlist) }.padding(7.dp)) {
                         Artwork(playlist.thumbnail, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(11.dp)))
                         Text(playlist.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
                         Text(if (playlist.itemCount > 0) "${playlist.itemCount} tracks" else playlist.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
@@ -1562,7 +1575,7 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
 }
 
 @Composable private fun TrackRow(track: Track, onClick: () -> Unit) {
-    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).liquidGlass(RoundedCornerShape(15.dp), tint = Violet, strength = .48f).clickable(onClick = onClick).padding(horizontal = 7.dp, vertical = if (FlarePreferences.compact.value) 4.dp else 9.dp), verticalAlignment = Alignment.CenterVertically) {
+    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).flareSurface(RoundedCornerShape(15.dp), tint = Violet, strength = .48f).clickable(onClick = onClick).padding(horizontal = 7.dp, vertical = if (FlarePreferences.compact.value) 4.dp else 9.dp), verticalAlignment = Alignment.CenterVertically) {
         Artwork(track.artwork, Modifier.size(50.dp).clip(RoundedCornerShape(13.dp)))
         Column(Modifier.weight(1f).padding(start = 12.dp)) {
             Text(track.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
