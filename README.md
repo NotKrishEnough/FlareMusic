@@ -1,5 +1,7 @@
 # FlareMusic
 
+<p align="center"><img src="branding/flare-logo.svg" alt="FlareMusic logo" width="180" /></p>
+
 A modern Android music player built with **Kotlin**, **Jetpack Compose**, and **Media3**.
 
 > FlareMusic is under active development. Features and interfaces may change between builds.
