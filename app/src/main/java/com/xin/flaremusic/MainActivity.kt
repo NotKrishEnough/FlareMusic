@@ -633,7 +633,9 @@ private fun GlassAmbientLayer(
             tab != "Home" -> selectTab("Home")
         }
     }
-    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
+    // Keep the edge-to-edge system navigation area transparent. Individual screens
+    // paint their own content surfaces; the root must not add an opaque full-window layer.
+    Box(Modifier.fillMaxSize()) {
     Box(Modifier.fillMaxSize()) {
         AnimatedContent(
             targetState = tab,
@@ -660,6 +662,7 @@ private fun GlassAmbientLayer(
         Column(
             Modifier.align(Alignment.BottomCenter)
                 .fillMaxWidth()
+                .navigationBarsPadding()
                 .padding(bottom = 12.dp)
         ) {
             if (current != null && FlarePreferences.showMiniPlayer.value) {
