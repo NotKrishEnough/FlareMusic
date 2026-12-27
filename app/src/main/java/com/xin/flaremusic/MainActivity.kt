@@ -127,8 +127,8 @@ private fun Modifier.flareSurface(
     liquidGlass(shape, tint, strength)
 } else {
     clip(shape)
-        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .88f), shape)
-        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .55f), shape)
+        .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .26f), shape)
+        .border(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = .24f), shape)
 }
 
 data class Track(val id: Long, val title: String, val artist: String, val album: String, val uri: Uri, val duration: Long, val artwork: String? = null)
