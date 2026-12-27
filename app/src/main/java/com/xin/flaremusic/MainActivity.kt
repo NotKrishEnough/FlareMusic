@@ -306,9 +306,10 @@ private fun GlassAmbientLayer(
     modifier: Modifier = Modifier,
     artwork: String? = null,
     accent: Color = MaterialTheme.colorScheme.primary,
-    radius: Float = 26f
+    radius: Float = 26f,
+    shape: RoundedCornerShape = RoundedCornerShape(24.dp)
 ) {
-    Box(modifier.clip(RoundedCornerShape(24.dp))) {
+    Box(modifier.clip(shape)) {
         if (artwork != null) {
             Artwork(artwork, Modifier.matchParentSize().nativeBlur(radius))
         } else {
@@ -678,7 +679,8 @@ private fun GlassAmbientLayer(
                             Modifier.matchParentSize(),
                             artwork = current!!.artwork,
                             accent = miniColors.primary,
-                            radius = 22f
+                            radius = 22f,
+                            shape = miniShape
                         )
                     } else {
                         Box(Modifier.matchParentSize().background(miniColors.surface.copy(alpha = .20f)))
@@ -767,7 +769,8 @@ private fun GlassAmbientLayer(
                                 Modifier.matchParentSize(),
                                 artwork = current?.artwork,
                                 accent = MaterialTheme.colorScheme.primary,
-                                radius = 25f
+                                radius = 25f,
+                                shape = navShape
                             )
                             Box(
                                 Modifier.matchParentSize()
