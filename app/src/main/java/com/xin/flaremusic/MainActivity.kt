@@ -1598,7 +1598,27 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
                 contentPadding = PaddingValues(top = 4.dp, bottom = 170.dp)
             ) {
                 items(selectedPlaylistTracks, key = { it.videoId }) { item ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).flareSurface(RoundedCornerShape(14.dp), tint = Violet, strength = .45f).clickable { playPlaylistTrack(item) }.padding(vertical = 8.dp, horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(
+                        Modifier.fillMaxWidth()
+                            .clip(RoundedCornerShape(14.dp))
+                            .then(
+                                if (FlarePreferences.glassEffects.value) {
+                                    Modifier.flareSurface(RoundedCornerShape(14.dp), tint = Violet, strength = .45f)
+                                } else {
+                                    Modifier.background(
+                                        MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .30f),
+                                        RoundedCornerShape(14.dp)
+                                    ).border(
+                                        1.dp,
+                                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = .22f),
+                                        RoundedCornerShape(14.dp)
+                                    )
+                                }
+                            )
+                            .clickable { playPlaylistTrack(item) }
+                            .padding(vertical = 8.dp, horizontal = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
                         Artwork(item.thumbnail, Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)))
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text(item.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
