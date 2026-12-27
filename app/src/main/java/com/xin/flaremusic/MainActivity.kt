@@ -385,7 +385,6 @@ private fun GlassAmbientLayer(
 
 @Composable private fun FlareTheme(amoled: Boolean, content: @Composable () -> Unit) {
     val context = LocalContext.current
-    val glassBackdrop = rememberLayerBackdrop()
     val darkMode = FlarePreferences.darkMode.value
     val dynamicColors = FlarePreferences.dynamicColors.value
     val accent = FlarePreferences.accents[FlarePreferences.accentIndex.intValue.coerceIn(0, FlarePreferences.accents.lastIndex)]
@@ -491,6 +490,7 @@ private fun GlassAmbientLayer(
     var position by remember { mutableLongStateOf(0L) }
     var totalDuration by remember { mutableLongStateOf(0L) }
     val context = LocalContext.current
+    val glassBackdrop = rememberLayerBackdrop()
     var favouriteIds by remember {
         mutableStateOf(context.getSharedPreferences("flare_settings", android.content.Context.MODE_PRIVATE)
             .getStringSet("favourite_ids", emptySet())?.toSet() ?: emptySet())
@@ -946,7 +946,6 @@ private fun GlassAmbientLayer(
         }
     }
     }
-}
 
 @Composable private fun SettingsScreen(amoled: Boolean, onAmoledChange: (Boolean) -> Unit, googleStatus: String, playlists: List<YouTubePlaylist>, loading: Boolean, error: String, onConnect: () -> Unit, onSync: () -> Unit, onDisconnectYouTube: () -> Unit) {
     val settingsContext = LocalContext.current
