@@ -667,18 +667,22 @@ private fun GlassAmbientLayer(
                 val miniShape = RoundedCornerShape(50.dp)
                 Box(
                     Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 3.dp)
-                        .height(64.dp)
+                        .height(60.dp)
                         .clip(miniShape)
                         .clickable { playerExpanded = true }
                 ) {
                     // Keep the mini-player glassy regardless of the global glass toggle.
                     // The artwork is blurred beneath a translucent tint for a frosted-glass pill.
-                    GlassAmbientLayer(
-                        Modifier.matchParentSize(),
-                        artwork = current!!.artwork,
-                        accent = miniColors.primary,
-                        radius = 22f
-                    )
+                    if (FlarePreferences.glassEffects.value) {
+                        GlassAmbientLayer(
+                            Modifier.matchParentSize(),
+                            artwork = current!!.artwork,
+                            accent = miniColors.primary,
+                            radius = 22f
+                        )
+                    } else {
+                        Box(Modifier.matchParentSize().background(miniColors.surfaceVariant))
+                    }
                     Box(
                         Modifier.matchParentSize()
                             .background(
@@ -700,10 +704,7 @@ private fun GlassAmbientLayer(
                         Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 5.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box {
-                            Artwork(current!!.artwork, Modifier.size(42.dp).clip(RoundedCornerShape(21.dp)))
-                            Box(Modifier.align(Alignment.BottomEnd).padding(3.dp).size(7.dp).clip(RoundedCornerShape(50.dp)).background(miniColors.primary))
-                        }
+                        Artwork(current!!.artwork, Modifier.size(42.dp).clip(RoundedCornerShape(9.dp)))
                         Column(Modifier.weight(1f).padding(start = 10.dp, end = 6.dp)) {
                             Text(current!!.title, color = miniColors.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
                             Text(current!!.artist, color = miniColors.onSurfaceVariant, fontSize = 10.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp))
@@ -738,7 +739,7 @@ private fun GlassAmbientLayer(
                     val navStyle = FlarePreferences.navStyle.intValue.coerceIn(0, 2)
                     val navHeight = when (navStyle) { 1 -> 58.dp; 2 -> 52.dp; else -> 62.dp }
                     val navShape = when (navStyle) { 1 -> RoundedCornerShape(19.dp); 2 -> RoundedCornerShape(25.dp); else -> RoundedCornerShape(32.dp) }
-                    val indicatorHeight = when (navStyle) { 1 -> 42.dp; 2 -> 34.dp; else -> 50.dp }
+                    val indicatorHeight = when (navStyle) { 1 -> 42.dp; 2 -> 34.dp; else -> 52.dp }
                     val indicatorY = (navHeight - indicatorHeight) / 2
                     val indicatorX by animateDpAsState(
                         targetValue = itemWidth * selectedIndex + 8.dp,
@@ -813,7 +814,7 @@ private fun GlassAmbientLayer(
                                         icon,
                                         contentDescription = item,
                                         tint = if (selected) Violet else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                                        modifier = Modifier.size(if (selected) 22.dp else 20.dp)
+                                        modifier = Modifier.size(if (selected) 21.dp else 20.dp)
                                     )
                                     if (FlarePreferences.showNavLabels.value) {
                                         Text(
