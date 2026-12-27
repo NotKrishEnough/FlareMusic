@@ -633,7 +633,7 @@ private fun GlassAmbientLayer(
             }
         ) { page ->
             when(page) {
-                "Home" -> HomeScreen(tracks.size, loading, error, Violet) { selectTab("Library") }
+                "Home" -> HomeScreen(tracks, loading, error, Violet, ::play) { selectTab("Library") }
                 "Search" -> SearchScreen(query, { query = it }, tracks.filter { it.title.contains(query, true) || it.artist.contains(query, true) }, ::play, onlineResults, searching, ::searchOnline, ::playOnline, { trackToAdd = it }, error)
                 "Library" -> LibraryScreen(tracks, loading, tracks.filter { it.id.toString() in favouriteIds }, youtubePlaylists, googleStatus, playlistLoading, playlistError, selectedPlaylist, selectedPlaylistTracks, selectedPlaylistLoading, selectedPlaylistError, ::openYouTubePlaylist, { selectedPlaylist = null; selectedPlaylistTracks = emptyList() }, { item -> playYouTubePlaylistQueue(item) }, ::play, { selectTab("Search") }, { tracks = emptyList(); loading = true }, onSyncPlaylists, onConnectGoogle)
                 else -> SettingsScreen(amoled, onAmoledChange, googleStatus, youtubePlaylists, playlistLoading, playlistError, onConnectGoogle, onSyncPlaylists, onDisconnectYouTube)
@@ -722,6 +722,11 @@ private fun GlassAmbientLayer(
                     val pillWidth = maxWidth.coerceAtMost(520.dp)
                     val itemWidth = pillWidth / 4
                     val selectedIndex = listOf("Home", "Search", "Library", "Settings").indexOf(tab).coerceAtLeast(0)
+                    val navStyle = FlarePreferences.navStyle.intValue.coerceIn(0, 2)
+                    val navHeight = when (navStyle) { 1 -> 58.dp; 2 -> 52.dp; else -> 62.dp }
+                    val navShape = when (navStyle) { 1 -> RoundedCornerShape(19.dp); 2 -> RoundedCornerShape(25.dp); else -> RoundedCornerShape(32.dp) }
+                    val indicatorHeight = when (navStyle) { 1 -> 42.dp; 2 -> 34.dp; else -> 50.dp }
+                    val indicatorY = (navHeight - indicatorHeight) / 2
                     val indicatorX by animateDpAsState(
                         targetValue = itemWidth * selectedIndex + 8.dp,
                         animationSpec = tween(300, easing = FastOutSlowInEasing),
@@ -731,22 +736,22 @@ private fun GlassAmbientLayer(
                     Box(
                         Modifier
                             .width(pillWidth)
-                            .height(54.dp)
-                            .clip(RoundedCornerShape(28.dp))
+                            .height(navHeight)
+                            .clip(navShape)
                             .background(
-                                if (FlarePreferences.glassEffects.value) Color.Transparent
+                                if (FlarePreferences.glassEffects.value && navStyle != 1) Color.Transparent
                                 else MaterialTheme.colorScheme.surface.copy(alpha = .96f)
                             )
                             .border(
                                 1.dp,
                                 MaterialTheme.colorScheme.outline.copy(alpha = 0.30f),
-                                RoundedCornerShape(28.dp)
+                                navShape
                             )
                     ) {
-                        if (FlarePreferences.glassEffects.value) {
+                        if (FlarePreferences.glassEffects.value && navStyle != 1) {
                             Box(
                                 Modifier.matchParentSize()
-                                    .clip(RoundedCornerShape(28.dp))
+                                    .clip(navShape)
                             ) {
                                 Box(
                                     Modifier
@@ -770,12 +775,12 @@ private fun GlassAmbientLayer(
                         // DA-Tunes-style animated selection capsule.
                         Box(
                             Modifier
-                                .offset(x = indicatorX, y = 6.dp)
+                                .offset(x = indicatorX, y = indicatorY)
                                 .width(itemWidth - 16.dp)
-                                .height(42.dp)
-                                .clip(RoundedCornerShape(20.dp))
+                                .height(indicatorHeight)
+                                .clip(RoundedCornerShape(if (navStyle == 1) 14.dp else 20.dp))
                                 .background(Brush.linearGradient(listOf(Color.White.copy(alpha = .20f), Violet.copy(alpha = .22f), Color.White.copy(alpha = .08f))))
-                                .border(1.dp, Color.White.copy(alpha = .20f), RoundedCornerShape(20.dp))
+                                .border(1.dp, Color.White.copy(alpha = .20f), RoundedCornerShape(if (navStyle == 1) 14.dp else 20.dp))
                         )
 
                         Row(Modifier.fillMaxSize()) {
@@ -786,20 +791,26 @@ private fun GlassAmbientLayer(
                                 "Settings" to Icons.Rounded.Settings
                             ).forEach { (item, icon) ->
                                 val selected = tab == item
-                                Box(
-                                    Modifier
-                                        .weight(1f)
-                                        .fillMaxHeight()
-                                        .clickable { selectTab(item) },
-                                    contentAlignment = Alignment.Center
+                                Column(
+                                    Modifier.weight(1f).fillMaxHeight().clickable { selectTab(item) },
+                                    horizontalAlignment = Alignment.CenterHorizontally,
+                                    verticalArrangement = Arrangement.Center
                                 ) {
                                     Icon(
                                         icon,
                                         contentDescription = item,
-                                        tint = if (selected) Violet
-                                        else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
-                                        modifier = Modifier.size(if (selected) 23.dp else 22.dp)
+                                        tint = if (selected) Violet else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                        modifier = Modifier.size(if (selected) 22.dp else 20.dp)
                                     )
+                                    if (FlarePreferences.showNavLabels.value) {
+                                        Text(
+                                            item,
+                                            color = if (selected) Violet else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.72f),
+                                            fontSize = 9.sp,
+                                            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                            maxLines = 1
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1177,8 +1188,21 @@ private fun GlassAmbientLayer(
 
         }
     }
-    if (bitmap != null) Image(bitmap = bitmap!!.asImageBitmap(), contentDescription = "Album art", modifier = modifier, contentScale = if (fitArtwork) androidx.compose.ui.layout.ContentScale.Fit else androidx.compose.ui.layout.ContentScale.Crop)
-    else Box(modifier.background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) { Image(painterResource(R.drawable.ic_flare_logo), contentDescription = "Album art", modifier = Modifier.fillMaxSize().padding(5.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit) }
+    val artworkStyle = FlarePreferences.artworkStyle.intValue
+    val artworkScale = if (fitArtwork || artworkStyle == 1) androidx.compose.ui.layout.ContentScale.Fit else androidx.compose.ui.layout.ContentScale.Crop
+    Box(modifier.clip(RoundedCornerShape(14.dp))) {
+        if (bitmap != null) {
+            Image(bitmap = bitmap!!.asImageBitmap(), contentDescription = "Album art", modifier = Modifier.fillMaxSize(), contentScale = artworkScale)
+        } else {
+            Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface), contentAlignment = Alignment.Center) {
+                Image(painterResource(R.drawable.ic_flare_logo), contentDescription = "Album art", modifier = Modifier.fillMaxSize().padding(5.dp), contentScale = androidx.compose.ui.layout.ContentScale.Fit)
+            }
+        }
+        if (artworkStyle == 2) {
+            Box(Modifier.fillMaxSize().background(Brush.verticalGradient(listOf(Color.White.copy(alpha = .13f), Color.Transparent, Color.Black.copy(alpha = .10f)))))
+            Box(Modifier.fillMaxSize().border(1.dp, Color.White.copy(alpha = .22f), RoundedCornerShape(14.dp)))
+        }
+    }
 }
 
 @Composable
@@ -1327,196 +1351,155 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
     }
 }
 
-@Composable private fun HomeScreen(count: Int, loading: Boolean, error: String, accent: Color, openLibrary: () -> Unit) {
+@Composable private fun HomeScreen(tracks: List<Track>, loading: Boolean, error: String, accent: Color, playTrack: (Track) -> Unit, openLibrary: () -> Unit) {
     val colors = MaterialTheme.colorScheme
-    val radius = when (FlarePreferences.cornerStyle.intValue) {
-        1 -> 20.dp
-        2 -> 10.dp
-        else -> 28.dp
-    }
+    val homeMode = FlarePreferences.homeLayout.intValue.coerceIn(0, 2)
+    val featured = tracks.take(if (homeMode == 1) 4 else 8)
+    val featureWidth = if (homeMode == 1) 112.dp else 148.dp
+    val cardRadius = when (FlarePreferences.cornerStyle.intValue) { 1 -> 18.dp; 2 -> 9.dp; else -> 24.dp }
     Column(
-        Modifier.fillMaxSize()
-            .background(colors.background)
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 20.dp)
+        Modifier.fillMaxSize().background(colors.background)
+            .verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)
     ) {
-        Row(
-            Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 24.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
+        Row(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 24.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(
-                    "FLAREMUSIC",
-                    color = colors.onSurfaceVariant,
-                    fontSize = 10.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 2.2.sp
-                )
-                Text(
-                    "Good evening.",
-                    color = colors.onBackground,
-                    fontSize = 32.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    letterSpacing = (-1.2).sp,
-                    modifier = Modifier.padding(top = 5.dp)
-                )
+                Text("LISTEN NOW", color = colors.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+                Text("Your music.", color = colors.onSurface, fontSize = 36.sp, lineHeight = 40.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.5).sp, modifier = Modifier.padding(top = 4.dp))
             }
-            Box(
-                Modifier.size(48.dp)
-                    .clip(RoundedCornerShape(17.dp))
-                    .background(accent.copy(alpha = .12f))
-                    .border(1.dp, accent.copy(alpha = .22f), RoundedCornerShape(17.dp)),
-                contentAlignment = Alignment.Center
-            ) {
-                Image(
-                    painterResource(R.drawable.ic_flare_logo),
-                    contentDescription = "FlareMusic",
-                    modifier = Modifier.size(32.dp)
-                )
+            Box(Modifier.size(46.dp).clip(RoundedCornerShape(50)).background(colors.surfaceVariant.copy(alpha = .72f)).border(1.dp, Color.White.copy(alpha = .10f), RoundedCornerShape(50)), contentAlignment = Alignment.Center) {
+                Image(painterResource(R.drawable.ic_flare_logo), contentDescription = "FlareMusic", modifier = Modifier.size(29.dp))
             }
         }
-
-        Text(
-            "Your music",
-            color = colors.onSurface,
-            fontSize = 25.sp,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = (-.5).sp
-        )
-        Text(
-            if (loading) "Getting your library ready…" else "$count songs ready to play",
-            color = colors.onSurfaceVariant,
-            fontSize = 13.sp,
-            modifier = Modifier.padding(top = 4.dp, bottom = 14.dp)
-        )
-
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            Column(
-                Modifier.weight(1f)
-                    .clip(RoundedCornerShape(radius))
-                    .liquidGlass(RoundedCornerShape(radius), tint = accent)
-                    .border(1.dp, colors.outlineVariant.copy(alpha = .65f), RoundedCornerShape(radius))
-                    .clickable { openLibrary() }
-                    .padding(17.dp)
-            ) {
-                Box(
-                    Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
-                        .background(accent.copy(alpha = .13f)),
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Rounded.LibraryMusic, null, tint = accent) }
-                Text(
-                    count.toString(),
-                    color = colors.onSurface,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.padding(top = 17.dp)
-                )
-                Text("Songs", color = colors.onSurfaceVariant, fontSize = 12.sp)
-            }
-            Column(
-                Modifier.weight(1f)
-                    .clip(RoundedCornerShape(radius))
-                    .liquidGlass(RoundedCornerShape(radius), tint = accent)
-                    .border(1.dp, colors.outlineVariant.copy(alpha = .65f), RoundedCornerShape(radius))
-                    .clickable { openLibrary() }
-                    .padding(17.dp)
-            ) {
-                Box(
-                    Modifier.size(42.dp).clip(RoundedCornerShape(14.dp))
-                        .background(colors.primary.copy(alpha = .13f)),
-                    contentAlignment = Alignment.Center
-                ) { Icon(Icons.Rounded.Headphones, null, tint = colors.primary) }
-                Text(
-                    "Ready",
-                    color = colors.onSurface,
-                    fontSize = 28.sp,
-                    fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.padding(top = 17.dp)
-                )
-                Text("Now playing", color = colors.onSurfaceVariant, fontSize = 12.sp)
-            }
-        }
-
-        Spacer(Modifier.height(24.dp))
-
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(bottom = 13.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text("Quick access", color = colors.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold)
-                Text("Jump straight into your collection", color = colors.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
+                Text("Your collection", color = colors.onSurface, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(if (loading) "Scanning your device…" else "${tracks.size} songs on this device", color = colors.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp))
+            }
+            TextButton(onClick = openLibrary) {
+                Text("See all", color = colors.primary, fontWeight = FontWeight.SemiBold)
+                Icon(Icons.Rounded.ChevronRight, null, tint = colors.primary, modifier = Modifier.size(17.dp))
             }
         }
-
-        Spacer(Modifier.height(10.dp))
-
-        listOf(
-            Triple(Icons.Rounded.LibraryMusic, "Library", "Albums, songs and playlists"),
-            Triple(Icons.Rounded.FavoriteBorder, "Favourites", "Your saved tracks"),
-            Triple(Icons.Rounded.Search, "Search music", "Find something new")
-        ).forEach { (icon, title, subtitle) ->
-            Row(
-                Modifier.fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .liquidGlass(RoundedCornerShape(18.dp), tint = accent, strength = .8f)
-                    .clickable { openLibrary() }
-                    .padding(horizontal = 15.dp, vertical = 13.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(
-                    Modifier.size(44.dp).clip(RoundedCornerShape(14.dp))
-                        .background(accent.copy(alpha = .10f)),
-                    contentAlignment = Alignment.Center
-                ) { Icon(icon, null, tint = accent) }
-                Column(Modifier.weight(1f).padding(start = 13.dp)) {
-                    Text(title, color = colors.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                    Text(subtitle, color = colors.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
+        if (homeMode == 2) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                listOf(tracks.size.toString() to "Songs", tracks.count { it.artwork != null }.toString() to "With artwork").forEach { (value, label) ->
+                    Column(Modifier.weight(1f).clip(RoundedCornerShape(cardRadius)).liquidGlass(RoundedCornerShape(cardRadius), tint = accent, strength = .8f).padding(15.dp)) {
+                        Text(value, color = colors.onSurface, fontSize = 25.sp, fontWeight = FontWeight.ExtraBold)
+                        Text(label, color = colors.onSurfaceVariant, fontSize = 11.sp)
+                    }
                 }
-                Icon(Icons.Rounded.ChevronRight, null, tint = colors.onSurfaceVariant)
             }
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(18.dp))
         }
-
-        if (error.isNotBlank()) {
-            Text(
-                error,
-                color = colors.error,
-                fontSize = 12.sp,
-                modifier = Modifier.padding(top = 10.dp, bottom = 18.dp)
-            )
+        if (featured.isNotEmpty()) {
+            Text(if (homeMode == 1) "QUICK PICKS" else "FROM YOUR COLLECTION", color = colors.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp, modifier = Modifier.padding(bottom = 10.dp))
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(if (homeMode == 1) 10.dp else 14.dp), contentPadding = PaddingValues(end = 4.dp)) {
+                items(featured, key = { it.id }) { track ->
+                    Column(Modifier.width(featureWidth).clickable { playTrack(track) }) {
+                        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(cardRadius)).liquidGlass(RoundedCornerShape(cardRadius), tint = accent, strength = .65f).background(colors.surfaceVariant)) {
+                            Artwork(track.artwork, Modifier.fillMaxSize())
+                        }
+                        Text(track.title, color = colors.onSurface, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 9.dp))
+                        Text(track.artist, color = colors.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
+                    }
+                }
+            }
+        } else {
+            Box(Modifier.fillMaxWidth().height(190.dp).clip(RoundedCornerShape(22.dp)).background(colors.surfaceVariant.copy(alpha = .55f)).clickable(onClick = openLibrary).padding(22.dp), contentAlignment = Alignment.CenterStart) {
+                Column {
+                    Icon(Icons.Rounded.LibraryMusic, null, tint = accent, modifier = Modifier.size(28.dp))
+                    Text(if (loading) "Finding your music…" else "Your library starts here", color = colors.onSurface, fontSize = 20.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 15.dp))
+                    Text("Browse music stored on your device", color = colors.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp))
+                }
+            }
         }
+        Spacer(Modifier.height(30.dp))
+        Text("BROWSE YOUR MUSIC", color = colors.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp)
+        Spacer(Modifier.height(12.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(Triple(Icons.Rounded.MusicNote, "Songs", "${tracks.size} tracks"), Triple(Icons.Rounded.Favorite, "Favourites", "Your saved music")).forEach { (icon, title, subtitle) ->
+                Column(Modifier.weight(1f).clip(RoundedCornerShape(cardRadius)).liquidGlass(RoundedCornerShape(cardRadius), tint = accent, strength = .72f).clickable(onClick = openLibrary).padding(15.dp)) {
+                    Icon(icon, null, tint = accent, modifier = Modifier.size(22.dp))
+                    Text(title, color = colors.onSurface, fontSize = 16.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 17.dp))
+                    Text(subtitle, color = colors.onSurfaceVariant, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp))
+                }
+            }
+        }
+        if (error.isNotBlank()) Text(error, color = colors.error, fontSize = 12.sp, modifier = Modifier.padding(top = 14.dp))
         Spacer(Modifier.height(130.dp))
     }
 }
 @Composable private fun SearchScreen(query: String, onQuery: (String) -> Unit, results: List<Track>, play: (Track) -> Unit, online: List<OnlineTrack>, searching: Boolean, searchOnline: (String) -> Unit, playOnline: (OnlineTrack) -> Unit, addOnline: (OnlineTrack) -> Unit, error: String) {
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 18.dp)) {
-        Text("Discover", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, color = MaterialTheme.colorScheme.onSurface, modifier = Modifier.padding(top = 18.dp))
-        Text("Find something for the moment.", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp, bottom = 18.dp))
-        OutlinedTextField(value = query, onValueChange = onQuery, modifier = Modifier.fillMaxWidth(), placeholder = { Text("Track, artist or album") }, leadingIcon = { Icon(Icons.Rounded.Search, null) }, shape = RoundedCornerShape(18.dp), singleLine = true, colors = OutlinedTextFieldDefaults.colors(focusedBorderColor = Violet, unfocusedBorderColor = Color.White.copy(alpha = .22f), focusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = .34f), unfocusedContainerColor = MaterialTheme.colorScheme.surface.copy(alpha = .28f), focusedTextColor = MaterialTheme.colorScheme.onSurface, unfocusedTextColor = MaterialTheme.colorScheme.onSurface, focusedLeadingIconColor = Violet))
-        Spacer(Modifier.height(10.dp))
-        Button(onClick = { searchOnline(query) }, enabled = query.isNotBlank() && !searching, modifier = Modifier.fillMaxWidth().height(52.dp), shape = RoundedCornerShape(17.dp), colors = ButtonDefaults.buttonColors(containerColor = Violet, contentColor = MaterialTheme.colorScheme.onPrimary)) {
-            if (searching) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp, color = MaterialTheme.colorScheme.onPrimary) else Icon(Icons.Rounded.Public, null)
-            Spacer(Modifier.width(9.dp)); Text(if (searching) "Searching…" else "Search online", fontWeight = FontWeight.Bold)
+    val colors = MaterialTheme.colorScheme
+    Column(Modifier.fillMaxSize().background(colors.background).padding(horizontal = 20.dp)) {
+        Text("Search", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.2).sp, color = colors.onSurface, modifier = Modifier.padding(top = 22.dp))
+        Text("Find your next favourite.", color = colors.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(top = 3.dp, bottom = 18.dp))
+        TextField(
+            value = query,
+            onValueChange = onQuery,
+            modifier = Modifier.fillMaxWidth().liquidGlass(RoundedCornerShape(18.dp), tint = Violet, strength = .8f),
+            placeholder = { Text("Songs, artists, albums") },
+            leadingIcon = { Icon(Icons.Rounded.Search, null, tint = colors.onSurfaceVariant) },
+            trailingIcon = {
+                if (query.isNotBlank()) {
+                    IconButton(onClick = { searchOnline(query) }, enabled = !searching) {
+                        if (searching) CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                        else Icon(Icons.Rounded.ArrowForward, "Search online", tint = colors.primary)
+                    }
+                }
+            },
+            shape = RoundedCornerShape(18.dp),
+            singleLine = true,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = colors.surfaceVariant.copy(alpha = .30f),
+                unfocusedContainerColor = colors.surfaceVariant.copy(alpha = .24f),
+                focusedIndicatorColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+                disabledIndicatorColor = Color.Transparent,
+                focusedTextColor = colors.onSurface,
+                unfocusedTextColor = colors.onSurface
+            )
+        )
+        if (error.isNotBlank()) {
+            Text(error, color = colors.error, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(colors.errorContainer).padding(12.dp))
         }
-        if (error.isNotBlank()) Text(error, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.fillMaxWidth().padding(top = 10.dp).clip(RoundedCornerShape(12.dp)).background(MaterialTheme.colorScheme.errorContainer).padding(12.dp))
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 18.dp, bottom = 16.dp)) {
-            item { Text("ON THIS DEVICE", color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp, modifier = Modifier.padding(bottom = 8.dp)) }
-            if (results.isEmpty()) item { Text(if (query.isBlank()) "Search your downloaded music" else "No matching tracks in your library", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp)) }
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(top = 22.dp, bottom = 145.dp)) {
+            item {
+                Text("ON THIS DEVICE", color = colors.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp, modifier = Modifier.padding(bottom = 8.dp))
+            }
+            if (results.isEmpty()) item {
+                Text(if (query.isBlank()) "Your downloaded music will appear here." else "No matching tracks in your library.", color = colors.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
+            }
             items(results, key = { it.id }) { TrackRow(it, onClick = { play(it) }) }
-            item { Row(Modifier.fillMaxWidth().padding(top = 20.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) { Text("ONLINE", color = Mint, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.8.sp); Spacer(Modifier.width(8.dp)); Box(Modifier.weight(1f).height(1.dp).background(MaterialTheme.colorScheme.outlineVariant)) } }
-            if (online.isEmpty() && !searching) item { Text("Search online to discover more music", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp)) }
-            items(online, key = { it.videoId }) { result -> Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).liquidGlass(RoundedCornerShape(16.dp), tint = Violet, strength = .55f).clickable { playOnline(result) }.padding(vertical = 9.dp, horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                Artwork(result.thumbnail, Modifier.size(54.dp).clip(RoundedCornerShape(13.dp)))
-                Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Text(result.title, color = MaterialTheme.colorScheme.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, fontSize = 14.sp); Text(result.author + " • " + result.duration, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1) }
-                Row(verticalAlignment = Alignment.CenterVertically) { IconButton(onClick = { addOnline(result) }) { Icon(Icons.Rounded.PlaylistAdd, "Add to playlist", tint = Mint) }; Icon(Icons.Rounded.PlayCircleFilled, null, tint = Violet, modifier = Modifier.size(30.dp)) }
-            } }
+            item {
+                Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Text("YOUTUBE MUSIC", color = colors.primary, fontSize = 10.sp, fontWeight = FontWeight.Bold, letterSpacing = 1.7.sp)
+                    Spacer(Modifier.width(8.dp))
+                    Box(Modifier.weight(1f).height(1.dp).background(colors.outlineVariant))
+                }
+            }
+            if (online.isEmpty() && !searching) item {
+                Text("Search online to discover more music.", color = colors.onSurfaceVariant, fontSize = 13.sp, modifier = Modifier.padding(vertical = 10.dp))
+            }
+            items(online, key = { it.videoId }) { result ->
+                Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(15.dp)).liquidGlass(RoundedCornerShape(15.dp), tint = Violet, strength = .52f).clickable { playOnline(result) }.padding(horizontal = 7.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Artwork(result.thumbnail, Modifier.size(54.dp).clip(RoundedCornerShape(9.dp)))
+                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                        Text(result.title, color = colors.onSurface, maxLines = 2, overflow = TextOverflow.Ellipsis, fontWeight = FontWeight.SemiBold, fontSize = 14.sp)
+                        Text(result.author + " • " + result.duration, color = colors.onSurfaceVariant, fontSize = 11.sp, maxLines = 1)
+                    }
+                    IconButton(onClick = { addOnline(result) }) { Icon(Icons.Rounded.PlaylistAdd, "Add to playlist", tint = colors.primary) }
+                    Icon(Icons.Rounded.PlayCircleFilled, null, tint = colors.primary, modifier = Modifier.size(27.dp))
+                }
+            }
         }
     }
 }
-
 @Composable private fun LibraryScreen(tracks: List<Track>, loading: Boolean, favouriteTracks: List<Track>, youtubePlaylists: List<YouTubePlaylist>, googleStatus: String, playlistLoading: Boolean, playlistError: String, selectedPlaylist: YouTubePlaylist?, selectedPlaylistTracks: List<YouTubePlaylistTrack>, selectedPlaylistLoading: Boolean, selectedPlaylistError: String, openPlaylist: (YouTubePlaylist) -> Unit, closePlaylist: () -> Unit, playPlaylistTrack: (YouTubePlaylistTrack) -> Unit, play: (Track) -> Unit, search: () -> Unit, refresh: () -> Unit, refreshPlaylists: () -> Unit, connectYouTube: () -> Unit) {
     val libraryContext = LocalContext.current
-    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 18.dp)) {
+    Column(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(horizontal = 20.dp)) {
         Row(Modifier.fillMaxWidth().padding(top = 22.dp, bottom = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) { Text("Your library", fontSize = 32.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1).sp, color = MaterialTheme.colorScheme.onSurface) }
+            Column(Modifier.weight(1f)) { Text("Library", fontSize = 34.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-1.2).sp, color = MaterialTheme.colorScheme.onSurface); Text("Your music and playlists", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, modifier = Modifier.padding(top = 3.dp)) }
             IconButton(onClick = refresh) { Icon(Icons.Rounded.Refresh, "Refresh", tint = Violet) }
             IconButton(onClick = search) { Icon(Icons.Rounded.Search, "Search", tint = Violet) }
         }
@@ -1531,9 +1514,9 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
             }
             if (selectedPlaylistLoading) LinearProgressIndicator(Modifier.fillMaxWidth(), color = Violet, trackColor = MaterialTheme.colorScheme.outlineVariant)
             if (selectedPlaylistError.isNotBlank()) Text(selectedPlaylistError, color = MaterialTheme.colorScheme.error, fontSize = 13.sp, modifier = Modifier.padding(vertical = 12.dp))
-            LazyColumn(contentPadding = PaddingValues(bottom = 24.dp)) {
+            LazyColumn(contentPadding = PaddingValues(bottom = 150.dp)) {
                 items(selectedPlaylistTracks, key = { it.videoId }) { item ->
-                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).clickable { playPlaylistTrack(item) }.padding(vertical = 8.dp, horizontal = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).liquidGlass(RoundedCornerShape(14.dp), tint = Violet, strength = .45f).clickable { playPlaylistTrack(item) }.padding(vertical = 8.dp, horizontal = 7.dp), verticalAlignment = Alignment.CenterVertically) {
                         Artwork(item.thumbnail, Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)))
                         Column(Modifier.weight(1f).padding(start = 12.dp)) {
                             Text(item.title, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -1559,29 +1542,16 @@ private fun FlarePlayButton(playing: Boolean, onClick: () -> Unit, size: android
         }
         if (playlistError.isNotBlank()) Text(playlistError, color = MaterialTheme.colorScheme.error, fontSize = 12.sp, modifier = Modifier.padding(bottom = 8.dp))
         if (youtubePlaylists.isNotEmpty()) {
-            LazyColumn(
-                // Use the remaining library viewport instead of capping the playlist
-                // section at 360dp, which leaves a large empty gap below short lists.
-                modifier = Modifier.fillMaxWidth().weight(1f),
-                verticalArrangement = Arrangement.SpaceEvenly,
-                contentPadding = PaddingValues(top = 8.dp, bottom = 18.dp)
+            LazyRow(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(13.dp),
+                contentPadding = PaddingValues(top = 8.dp, bottom = 18.dp, end = 4.dp)
             ) {
                 items(youtubePlaylists, key = { it.id }) { playlist ->
-                    Row(
-                        Modifier.fillMaxWidth()
-                            .clip(RoundedCornerShape(if (FlarePreferences.playlistStyle.intValue == 1) 20.dp else 14.dp))
-                            .background(if (FlarePreferences.playlistStyle.intValue == 1) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = .38f) else Color.Transparent)
-                            .border(if (FlarePreferences.playlistStyle.intValue == 1) 1.dp else 0.dp, Color.White.copy(alpha = .12f), RoundedCornerShape(20.dp))
-                            .clickable { openPlaylist(playlist) }
-                            .padding(horizontal = if (FlarePreferences.playlistStyle.intValue == 2) 2.dp else 8.dp, vertical = if (FlarePreferences.playlistStyle.intValue == 2) 4.dp else 7.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Artwork(playlist.thumbnail, Modifier.size(if (FlarePreferences.playlistStyle.intValue == 2) 58.dp else 72.dp).clip(RoundedCornerShape(14.dp)))
-                        Column(Modifier.weight(1f).padding(start = 14.dp, end = 8.dp)) {
-                            Text(playlist.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text(if (playlist.itemCount > 0) "${playlist.itemCount} tracks" else playlist.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
-                        }
-                        Icon(Icons.Rounded.ChevronRight, contentDescription = "Open playlist", tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(26.dp))
+                    Column(Modifier.width(148.dp).clip(RoundedCornerShape(16.dp)).liquidGlass(RoundedCornerShape(16.dp), tint = Violet, strength = .58f).clickable { openPlaylist(playlist) }.padding(7.dp)) {
+                        Artwork(playlist.thumbnail, Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(11.dp)))
+                        Text(playlist.title, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 8.dp))
+                        Text(if (playlist.itemCount > 0) "${playlist.itemCount} tracks" else playlist.description, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 11.sp, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp))
                     }
                 }
             }
