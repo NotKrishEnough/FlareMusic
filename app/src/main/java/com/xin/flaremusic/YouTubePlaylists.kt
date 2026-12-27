@@ -172,7 +172,8 @@ object YouTubePlaylists {
         val origin = "https://music.youtube.com"
         val userAgent = "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36"
         val cookies = cookieHeader.split(';').mapNotNull { part ->
-            val trimmed = part.trim(); val index = trimmed.indexOf('=')
+            val trimmed = part.trim()
+            val index = trimmed.indexOf('=')
             if (index <= 0) null else trimmed.substring(0, index) to trimmed.substring(index + 1)
         }.toMap()
         val sapisid = cookies["SAPISID"] ?: cookies["__Secure-3PAPISID"]
@@ -180,68 +181,120 @@ object YouTubePlaylists {
         val page = Request.Builder().url(origin).header("Cookie", cookieHeader).header("User-Agent", userAgent).get().build()
         val clientVersion = http.newCall(page).execute().use { response ->
             val html = response.body?.string().orEmpty()
-            Regex("""["']INNERTUBE_CLIENT_VERSION["']\s*:\s*["']([^"']+)["']""").find(html)?.groupValues?.get(1) ?: "1.20260304.03.00"
+            if (!response.isSuccessful) throw IllegalStateException("Couldn't load YouTube Music config (HTTP ${response.code}).")
+            Regex("""["']INNERTUBE_CLIENT_VERSION["']\\s*:\\s*["']([^"']+)["']""")
+                .find(html)?.groupValues?.get(1) ?: "1.20260304.03.00"
         }
         val timestamp = System.currentTimeMillis() / 1000
-        val digest = MessageDigest.getInstance("SHA-1").digest("$timestamp $sapisid $origin".toByteArray()).joinToString("") { "%02x".format(it) }
+        val digest = MessageDigest.getInstance("SHA-1")
+            .digest("$timestamp $sapisid $origin".toByteArray())
+            .joinToString("") { "%02x".format(it) }
         val browseId = when {
             playlistId.startsWith("VL") -> playlistId
             playlistId.startsWith("PL") || playlistId.startsWith("OLAK") -> "VL$playlistId"
             else -> playlistId
         }
-        val body = JSONObject().put("context", JSONObject().put("client", JSONObject()
-            .put("clientName", "WEB_REMIX").put("clientVersion", clientVersion).put("hl", "en").put("gl", "US")))
-            .put("browseId", browseId).toString()
-        val url = okhttp3.HttpUrl.Builder().scheme("https").host("music.youtube.com").addPathSegments("youtubei/v1/browse").build()
-        val request = Request.Builder().url(url).post(body.toRequestBody("application/json; charset=utf-8".toMediaType()))
-            .header("Cookie", cookieHeader).header("Authorization", "SAPISIDHASH ${timestamp}_$digest")
-            .header("Origin", origin).header("Referer", "$origin/").header("X-Origin", origin)
-            .header("X-YouTube-Client-Name", "67").header("X-YouTube-Client-Version", clientVersion)
-            .header("User-Agent", userAgent).build()
-        http.newCall(request).execute().use { response ->
-            val raw = response.body?.string().orEmpty()
-            if (!response.isSuccessful) throw IllegalStateException("Couldn't open playlist (HTTP ${response.code}).")
-            val root = JSONObject(raw)
-            val result = mutableListOf<YouTubePlaylistTrack>()
-            fun text(obj: JSONObject?): String {
-                if (obj == null) return ""
-                obj.optString("simpleText").takeIf { it.isNotBlank() }?.let { return it }
-                val runs = obj.optJSONArray("runs") ?: return ""
-                return buildString { for (i in 0 until runs.length()) append(runs.optJSONObject(i)?.optString("text").orEmpty()) }
+        val url = okhttp3.HttpUrl.Builder().scheme("https").host("music.youtube.com")
+            .addPathSegments("youtubei/v1/browse").build()
+        val result = linkedMapOf<String, YouTubePlaylistTrack>()
+        val seenContinuations = mutableSetOf<String>()
+        var continuation: String? = null
+        var pageCount = 0
+
+        fun text(obj: JSONObject?): String {
+            if (obj == null) return ""
+            obj.optString("simpleText").takeIf { it.isNotBlank() }?.let { return it }
+            val runs = obj.optJSONArray("runs") ?: return ""
+            return buildString {
+                for (i in 0 until runs.length()) append(runs.optJSONObject(i)?.optString("text").orEmpty())
             }
-            fun flexText(renderer: JSONObject, index: Int): String {
-                val columns = renderer.optJSONArray("flexColumns") ?: return ""
-                val column = columns.optJSONObject(index) ?: return ""
-                val flex = column.optJSONObject("musicResponsiveListItemFlexColumnRenderer") ?: return ""
-                return text(flex.optJSONObject("text"))
-            }
-            fun walk(value: Any?) {
-                when (value) {
-                    is JSONObject -> {
-                        val renderer = value.optJSONObject("playlistVideoRenderer") ?: value.optJSONObject("musicResponsiveListItemRenderer")
-                        if (renderer != null) {
-                            val videoId = renderer.optJSONObject("playlistItemData")?.optString("videoId").orEmpty()
-                                .ifBlank { renderer.optJSONObject("navigationEndpoint")?.optJSONObject("watchEndpoint")?.optString("videoId").orEmpty() }
-                                .ifBlank { renderer.optJSONObject("overlay")?.toString()?.let { Regex("""["']videoId["']\\s*:\\s*["']([^"']+)["']""").find(it)?.groupValues?.get(1) }.orEmpty() }
-                            val title = text(renderer.optJSONObject("title")).ifBlank { flexText(renderer, 0) }
-                            val artist = text(renderer.optJSONObject("shortBylineText"))
-                                .ifBlank { text(renderer.optJSONObject("longBylineText")) }
-                                .ifBlank { flexText(renderer, 1) }
-                            val thumbs = renderer.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
-                            val thumb = thumbs?.optJSONObject((thumbs.length() - 1).coerceAtLeast(0))?.optString("url").orEmpty()
-                                .ifBlank { "https://i.ytimg.com/vi/$videoId/hqdefault.jpg" }
-                            if (videoId.isNotBlank() && title.isNotBlank()) result.add(YouTubePlaylistTrack(videoId, title, artist, thumb))
-                        }
-                        val keys = value.keys(); while (keys.hasNext()) walk(value.opt(keys.next()))
-                    }
-                    is org.json.JSONArray -> for (i in 0 until value.length()) walk(value.opt(i))
+        }
+        fun flexText(renderer: JSONObject, index: Int): String {
+            val columns = renderer.optJSONArray("flexColumns") ?: return ""
+            val column = columns.optJSONObject(index) ?: return ""
+            val flex = column.optJSONObject("musicResponsiveListItemFlexColumnRenderer") ?: return ""
+            return text(flex.optJSONObject("text"))
+        }
+        fun findContinuation(value: Any?): String? {
+            when (value) {
+                is JSONObject -> {
+                    value.optJSONObject("continuationCommand")?.optString("token")
+                        ?.takeIf { it.isNotBlank() }?.let { return it }
+                    val keys = value.keys()
+                    while (keys.hasNext()) findContinuation(value.opt(keys.next()))?.let { return it }
+                }
+                is org.json.JSONArray -> {
+                    for (i in 0 until value.length()) findContinuation(value.opt(i))?.let { return it }
                 }
             }
-            walk(root)
-            result.distinctBy { it.videoId }
+            return null
         }
-    }
+        fun walk(value: Any?) {
+            when (value) {
+                is JSONObject -> {
+                    val renderer = value.optJSONObject("playlistVideoRenderer")
+                        ?: value.optJSONObject("musicResponsiveListItemRenderer")
+                    if (renderer != null) {
+                        val videoId = renderer.optJSONObject("playlistItemData")?.optString("videoId").orEmpty()
+                            .ifBlank { renderer.optJSONObject("navigationEndpoint")?.optJSONObject("watchEndpoint")?.optString("videoId").orEmpty() }
+                            .ifBlank {
+                                renderer.optJSONObject("overlay")?.toString()?.let {
+                                    Regex("""["']videoId["']\\s*:\\s*["']([^"']+)["']""").find(it)?.groupValues?.get(1)
+                                }.orEmpty()
+                            }
+                        val title = text(renderer.optJSONObject("title")).ifBlank { flexText(renderer, 0) }
+                        val artist = text(renderer.optJSONObject("shortBylineText"))
+                            .ifBlank { text(renderer.optJSONObject("longBylineText")) }
+                            .ifBlank { flexText(renderer, 1) }
+                        val thumbs = renderer.optJSONObject("thumbnail")?.optJSONArray("thumbnails")
+                        val thumb = thumbs?.optJSONObject((thumbs.length() - 1).coerceAtLeast(0))?.optString("url").orEmpty()
+                            .ifBlank { "https://i.ytimg.com/vi/$videoId/hqdefault.jpg" }
+                        if (videoId.isNotBlank() && title.isNotBlank()) {
+                            result.putIfAbsent(videoId, YouTubePlaylistTrack(videoId, title, artist, thumb))
+                        }
+                    }
+                    val keys = value.keys()
+                    while (keys.hasNext()) walk(value.opt(keys.next()))
+                }
+                is org.json.JSONArray -> for (i in 0 until value.length()) walk(value.opt(i))
+            }
+        }
 
+        do {
+            val body = JSONObject()
+                .put("context", JSONObject().put("client", JSONObject()
+                    .put("clientName", "WEB_REMIX")
+                    .put("clientVersion", clientVersion)
+                    .put("hl", "en").put("gl", "US")))
+            if (continuation == null) body.put("browseId", browseId)
+            else body.put("continuation", continuation)
+
+            val request = Request.Builder().url(url)
+                .post(body.toString().toRequestBody("application/json; charset=utf-8".toMediaType()))
+                .header("Cookie", cookieHeader)
+                .header("Authorization", "SAPISIDHASH ${timestamp}_$digest")
+                .header("Origin", origin).header("Referer", "$origin/").header("X-Origin", origin)
+                .header("X-YouTube-Client-Name", "67").header("X-YouTube-Client-Version", clientVersion)
+                .header("User-Agent", userAgent).build()
+            val raw = http.newCall(request).execute().use { response ->
+                val responseBody = response.body?.string().orEmpty()
+                if (!response.isSuccessful) {
+                    throw IllegalStateException("Couldn't load playlist page ${pageCount + 1} (HTTP ${response.code}).")
+                }
+                responseBody
+            }
+            val root = JSONObject(raw)
+            walk(root)
+            val next = findContinuation(root)
+            pageCount++
+            continuation = next?.takeIf { it !in seenContinuations && it.isNotBlank() }
+            if (continuation != null) seenContinuations.add(continuation!!)
+            // A hard safety bound protects against malformed/repeated continuation responses.
+        } while (continuation != null && pageCount < 100)
+
+        if (result.isEmpty()) throw IllegalStateException("No tracks were returned for this playlist.")
+        result.values.toList()
+    }
 
     /** Adds a searched YouTube video to a user's YouTube Music playlist. */
     suspend fun addToPlaylist(cookieHeader: String, playlistId: String, videoId: String) = withContext(Dispatchers.IO) {
