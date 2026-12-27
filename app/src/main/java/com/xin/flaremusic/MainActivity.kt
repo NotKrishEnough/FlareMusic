@@ -717,9 +717,36 @@ private fun GlassAmbientLayer(
 
         }
 
-        // Overlay the floating player/navigation on top of the page. Scaffold.bottomBar
-        // reserves layout height even when the bar is visually floating, which caused
-        // the large empty strip above the navigation bar.
+        // A seamless glass fade behind the floating controls. This is a full-width,
+        // edge-free layer: it must not form a card or U-shaped frame around the nav pill.
+        if (FlarePreferences.glassEffects.value) {
+            val bottomFadeSurface = MaterialTheme.colorScheme.surface
+            Box(
+                Modifier.align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+                    .height(230.dp)
+                    .drawBackdrop(
+                        backdrop = glassBackdrop,
+                        shape = { RoundedCornerShape(0.dp) },
+                        effects = { blur(26.dp.toPx()) },
+                        highlight = { null },
+                        shadow = { null },
+                        onDrawSurface = {
+                            drawRect(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        bottomFadeSurface.copy(alpha = .10f),
+                                        bottomFadeSurface.copy(alpha = .24f)
+                                    )
+                                )
+                            )
+                        }
+                    )
+            )
+        }
+
+        // Overlay the floating player/navigation on top of the page.
         Column(
             Modifier.align(Alignment.BottomCenter)
                 .fillMaxWidth()
