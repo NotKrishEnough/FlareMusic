@@ -59,6 +59,28 @@ jobs:
           cp flutter/lib/main.dart flutter_module/lib/main.dart
           cd flutter_module
           flutter pub get
+      - name: Generate Flutter add-to-app module
+        run: |
+          flutter create --template module --org com.xin.flaremusic flutter_module
+          cp flutter/lib/main.dart flutter_module/lib/main.dart
+          cat > flutter_module/pubspec.yaml <<'EOF'
+          name: flare_flutter
+          description: Premium Flutter interface for FlareMusic.
+          publish_to: none
+          version: 0.2.0+1
+          environment:
+            sdk: ">=3.5.0 <4.0.0"
+          dependencies:
+            flutter:
+              sdk: flutter
+            cupertino_icons: ^1.0.8
+          flutter:
+            module:
+              androidX: true
+            uses-material-design: true
+          EOF
+          cd flutter_module
+          flutter pub get
       - name: Build debug APK
         run: gradle assembleDebug
       - name: Verify APK version and signing certificate
