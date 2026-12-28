@@ -315,12 +315,8 @@ class _FlareShellState extends State<FlareShell> {
                 ]),
               ),
             )),
-          Positioned(
-              left: 18,
-              right: 18,
-              bottom: 14,
-              child: _bottomDock(),
-            ),
+          if (!_showPlayer)
+            Positioned(left: 18, right: 18, bottom: 14, child: _bottomDock()),
         ],
       ),
     );
@@ -493,53 +489,113 @@ class _FlareShellState extends State<FlareShell> {
   );
 
 
-  Widget _nowPlaying() => Container(
-    color: _ink,
-    child: SafeArea(child: Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
-      child: Column(children: [
-        Row(children: [
-          IconButton(onPressed: () => setState(() => _showPlayer = false), icon: const Icon(CupertinoIcons.chevron_down)),
-          const Expanded(child: Text('NOW PLAYING', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w800))),
-          const SizedBox(width: 44),
-        ]),
-        const Spacer(),
-        Container(width: double.infinity, height: 270, decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(24)), clipBehavior: Clip.antiAlias, child: _nativeArtwork.isEmpty ? const Center(child: Icon(CupertinoIcons.waveform, color: _accent, size: 100)) : Image.network(_nativeArtwork, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Center(child: Icon(CupertinoIcons.waveform, color: _accent, size: 100)))),
-        const Spacer(),
-        Align(alignment: Alignment.centerLeft, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(_nativeTitle.isEmpty ? 'Nothing playing' : _nativeTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
-          const SizedBox(height: 5),
-          Text(_nativeArtist, style: const TextStyle(color: _muted, fontSize: 13)),
-        ])),
-        const SizedBox(height: 12),
-        SliderTheme(data: SliderTheme.of(context).copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5)), child: Slider(
-          value: _durationMs > 0 ? _positionMs.clamp(0, _durationMs).toDouble() : 0,
-          max: _durationMs > 0 ? _durationMs.toDouble() : 1,
-          onChanged: _durationMs > 0 ? (value) => setState(() => _positionMs = value.toInt()) : null,
-          onChangeEnd: _durationMs > 0 ? (value) => _channel.invokeMethod('seekTo', {'positionMs': value.toInt()}) : null,
-          activeColor: _accent,
-        )),
-        Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-          Text(_time(_positionMs), style: const TextStyle(color: _muted, fontSize: 10)),
-          Text(_time(_durationMs), style: const TextStyle(color: _muted, fontSize: 10)),
-        ])),
-        const SizedBox(height: 12),
-        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
-          IconButton(onPressed: () => _command('toggleShuffle'), icon: Icon(CupertinoIcons.shuffle, color: _shuffle ? _accent : _muted, size: 19)),
-          IconButton(onPressed: () => _command('previous'), icon: const Icon(CupertinoIcons.backward_end_fill, size: 27)),
-          IconButton.filled(
-            onPressed: () { setState(() => _playing = !_playing); _command(_playing ? 'play' : 'pause'); },
-            icon: Icon(_playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill),
-            style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: _ink, padding: const EdgeInsets.all(17)),
-          ),
-          IconButton(onPressed: () => _command('next'), icon: const Icon(CupertinoIcons.forward_end_fill, size: 27)),
-          IconButton(onPressed: () => _command('toggleRepeat'), icon: Icon(CupertinoIcons.repeat, color: _repeat ? _accent : _muted, size: 19)),
-        ]),
-      ]),
-    )),
+  Widget _nowPlaying() => LayoutBuilder(
+    builder: (context, constraints) {
+      final compact = constraints.maxHeight < 700;
+      final artworkSize = (constraints.maxWidth - 44).clamp(220.0, 430.0);
+      final artworkUri = _nativeArtwork;
+      final hasArtwork = artworkUri.startsWith('http') || artworkUri.startsWith('content:');
+      return Stack(
+        fit: StackFit.expand,
+        children: [
+          if (hasArtwork)
+            Image.network(artworkUri, fit: BoxFit.cover,
+              errorBuilder: (_, __, ___) => const SizedBox.expand()),
+          Container(decoration: BoxDecoration(
+            gradient: LinearGradient(begin: Alignment.topCenter, end: Alignment.bottomCenter,
+              colors: [const Color(0xFF17151B).withValues(alpha: .88),
+                const Color(0xFF09090B).withValues(alpha: .97), _ink],
+              stops: const [0, .42, 1]),
+          )),
+          SafeArea(child: Padding(
+            padding: EdgeInsets.fromLTRB(22, compact ? 4 : 10, 22, compact ? 10 : 18),
+            child: Column(children: [
+              Row(children: [
+                IconButton(onPressed: () => setState(() => _showPlayer = false),
+                  icon: const Icon(CupertinoIcons.chevron_down, size: 23),
+                  style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: .07), foregroundColor: Colors.white)),
+                const Expanded(child: Column(children: [
+                  Text('NOW PLAYING', style: TextStyle(color: Colors.white70, fontSize: 10, letterSpacing: 2.4, fontWeight: FontWeight.w800)),
+                  SizedBox(height: 3),
+                  Text('FLARE MUSIC', style: TextStyle(color: Colors.white38, fontSize: 8, letterSpacing: 2.1, fontWeight: FontWeight.w700)),
+                ])),
+                IconButton(onPressed: () {}, icon: const Icon(CupertinoIcons.ellipsis, size: 23),
+                  style: IconButton.styleFrom(backgroundColor: Colors.white.withValues(alpha: .07), foregroundColor: Colors.white)),
+              ]),
+              SizedBox(height: compact ? 14 : 24),
+              Expanded(child: Center(child: ConstrainedBox(
+                constraints: BoxConstraints(maxWidth: artworkSize, maxHeight: artworkSize),
+                child: AspectRatio(aspectRatio: 1, child: Container(
+                  decoration: BoxDecoration(borderRadius: BorderRadius.circular(26), boxShadow: [
+                    BoxShadow(color: Colors.black.withValues(alpha: .48), blurRadius: 36, offset: const Offset(0, 20)),
+                    BoxShadow(color: _accent.withValues(alpha: .10), blurRadius: 42, spreadRadius: -8),
+                  ]),
+                  clipBehavior: Clip.antiAlias,
+                  child: hasArtwork
+                    ? Image.network(artworkUri, fit: BoxFit.cover,
+                        errorBuilder: (_, __, ___) => _largeArtFallback())
+                    : _largeArtFallback(),
+                )),
+              ))),
+              SizedBox(height: compact ? 14 : 22),
+              Row(crossAxisAlignment: CrossAxisAlignment.center, children: [
+                Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  Text(_nativeTitle.isEmpty ? 'Nothing playing' : _nativeTitle,
+                    maxLines: 2, overflow: TextOverflow.ellipsis,
+                    style: TextStyle(fontSize: compact ? 20 : 23, height: 1.12, fontWeight: FontWeight.w800, letterSpacing: -.45)),
+                  const SizedBox(height: 7),
+                  Text(_nativeArtist.isEmpty ? 'Choose a track to begin' : _nativeArtist,
+                    maxLines: 1, overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(color: Colors.white60, fontSize: 13)),
+                ])),
+                const SizedBox(width: 12),
+                IconButton(onPressed: () {}, icon: const Icon(CupertinoIcons.heart, size: 24), color: Colors.white70),
+              ]),
+              SizedBox(height: compact ? 8 : 14),
+              SliderTheme(data: SliderTheme.of(context).copyWith(trackHeight: 3,
+                thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                overlayShape: const RoundSliderOverlayShape(overlayRadius: 14),
+                inactiveTrackColor: Colors.white24),
+                child: Slider(
+                  value: _durationMs > 0 ? _positionMs.clamp(0, _durationMs).toDouble() : 0,
+                  max: _durationMs > 0 ? _durationMs.toDouble() : 1,
+                  onChanged: _durationMs > 0 ? (value) => setState(() => _positionMs = value.toInt()) : null,
+                  onChangeEnd: _durationMs > 0 ? (value) => _channel.invokeMethod('seekTo', {'positionMs': value.toInt()}) : null,
+                  activeColor: Colors.white,
+                )),
+              Padding(padding: const EdgeInsets.symmetric(horizontal: 3), child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  Text(_time(_positionMs), style: const TextStyle(color: Colors.white54, fontSize: 10, fontFeatures: [FontFeature.tabularFigures()])),
+                  Text(_time(_durationMs), style: const TextStyle(color: Colors.white54, fontSize: 10, fontFeatures: [FontFeature.tabularFigures()])),
+                ])),
+              SizedBox(height: compact ? 8 : 16),
+              Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                IconButton(onPressed: () => _command('toggleShuffle'),
+                  icon: Icon(CupertinoIcons.shuffle, color: _shuffle ? _accent : Colors.white60, size: 21)),
+                IconButton(onPressed: () => _command('previous'),
+                  icon: const Icon(CupertinoIcons.backward_end_fill, size: 27)),
+                IconButton.filled(
+                  onPressed: () { final next = !_playing; setState(() => _playing = next); _command(next ? 'play' : 'pause'); },
+                  icon: Icon(_playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill, size: 27),
+                  style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: _ink,
+                    fixedSize: Size(compact ? 62 : 68, compact ? 62 : 68))),
+                IconButton(onPressed: () => _command('next'),
+                  icon: const Icon(CupertinoIcons.forward_end_fill, size: 27)),
+                IconButton(onPressed: () => _command('toggleRepeat'),
+                  icon: Icon(CupertinoIcons.repeat, color: _repeat ? _accent : Colors.white60, size: 21)),
+              ]),
+              SizedBox(height: compact ? 2 : 8),
+            ]),
+          )),
+        ],
+      );
+    },
   );
 
-
-
-
+  Widget _largeArtFallback() => Container(
+    decoration: const BoxDecoration(gradient: LinearGradient(
+      begin: Alignment.topLeft, end: Alignment.bottomRight,
+      colors: [Color(0xFF302B3D), Color(0xFF17171B), Color(0xFF4B252B)])),
+    child: const Center(child: Icon(CupertinoIcons.waveform, color: Colors.white70, size: 92)),
+  );
 }
