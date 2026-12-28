@@ -74,15 +74,15 @@ jobs:
           EOF
           cd flutter_module
           flutter pub get
-      - name: Build ABI-split debug APKs
-        run: gradle assembleDebug
+      - name: Build optimized ABI-split release APKs
+        run: gradle assembleRelease
       - name: Verify ABI APKs
         run: |
           set -e
           APKSIGNER="$(find "$ANDROID_HOME/build-tools" -type f -name apksigner | sort -V | tail -n 1)"
           AAPT="$(find "$ANDROID_HOME/build-tools" -type f -name aapt | sort -V | tail -n 1)"
-          for ABI in arm64-v8a armeabi-v7a x86; do
-            APK="app/build/outputs/apk/debug/app-${ABI}-debug.apk"
+          for ABI in arm64-v8a armeabi-v7a x86_64; do
+            APK="app/build/outputs/apk/release/app-${ABI}-release-unsigned.apk"
             test -f "$APK"
             "$APKSIGNER" verify --print-certs "$APK"
             "$AAPT" dump badging "$APK" | grep -m1 "^package:"
@@ -91,18 +91,18 @@ jobs:
       - name: Upload ARM64 APK
         uses: actions/upload-artifact@v4
         with:
-          name: FlareMusic-arm64-v8a
-          path: app/build/outputs/apk/debug/app-arm64-v8a-debug.apk
+          name: FlareMusic-arm64-v8a-release
+          path: app/build/outputs/apk/debug/app-arm64-v8a-release-unsigned.apk
           if-no-files-found: error
       - name: Upload ARMv7 APK
         uses: actions/upload-artifact@v4
         with:
-          name: FlareMusic-armeabi-v7a
-          path: app/build/outputs/apk/debug/app-armeabi-v7a-debug.apk
+          name: FlareMusic-armeabi-v7a-release
+          path: app/build/outputs/apk/debug/app-armeabi-v7a-release-unsigned.apk
           if-no-files-found: error
       - name: Upload x86 APK
         uses: actions/upload-artifact@v4
         with:
-          name: FlareMusic-x86
-          path: app/build/outputs/apk/debug/app-x86-debug.apk
+          name: FlareMusic-x86_64-release
+          path: app/build/outputs/apk/debug/app-x86_64-release-unsigned.apk
           if-no-files-found: error
