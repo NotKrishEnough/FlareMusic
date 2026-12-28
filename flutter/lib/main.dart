@@ -62,6 +62,7 @@ class _FlareShellState extends State<FlareShell> {
   String _nativeTitle = '';
   String _nativeArtist = '';
   bool _nativeHasMedia = false;
+  List<Map<Object?, Object?>> _deviceTracks = <Map<Object?, Object?>>[];
 
   @override
   void initState() {
@@ -79,6 +80,7 @@ class _FlareShellState extends State<FlareShell> {
       }
     });
     _refreshNativeState();
+    _loadDeviceLibrary();
   }
 
   Future<void> _refreshNativeState() async {
@@ -98,6 +100,42 @@ class _FlareShellState extends State<FlareShell> {
     }
   }
 
+  Future<void> _loadDeviceLibrary() async {
+    try {
+      final rows = await _channel.invokeListMethod<Object?>('getLibrary');
+      if (!mounted || rows == null) return;
+      setState(() => _deviceTracks = rows.whereType<Map>().map((row) => Map<Object?, Object?>.from(row)).toList());
+    } on PlatformException {
+      // Permission may still be pending; refresh the Library tab after granting it.
+    } on MissingPluginException {
+      // Standalone Flutter preview has no Android MediaStore host.
+    }
+  }
+
+  Future<void> _playDeviceTrack(Map<Object?, Object?> track) async {
+    final uri = track['uri']?.toString();
+    if (uri == null) return;
+    try {
+      await _channel.invokeMethod('playLocal', {'uri': uri, 'title': track['title'], 'artist': track['artist'], 'album': track['album']});
+      await _refreshNativeState();
+    } on PlatformException {
+      // Keep the library available if the media session is unavailable.
+    }
+  }
+
+  Widget _deviceTrackRow(Map<Object?, Object?> track) => GestureDetector(
+        onTap: () => _playDeviceTrack(track),
+        child: Padding(padding: const EdgeInsets.symmetric(vertical: 9), child: Row(children: [
+          Container(width: 48, height: 48, decoration: BoxDecoration(borderRadius: BorderRadius.circular(11), gradient: const LinearGradient(colors: [Color(0xFF403B59), Color(0xFFB45B58)])), child: const Icon(CupertinoIcons.waveform, color: Colors.white70)),
+          const SizedBox(width: 12),
+          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Text(track['title']?.toString() ?? 'Unknown title', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+            const SizedBox(height: 4),
+            Text(track['artist']?.toString() ?? 'Unknown artist', maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _muted, fontSize: 11)),
+          ])),
+          const Icon(CupertinoIcons.play_circle, color: _muted, size: 23)
+        ])),
+      );
   Future<void> _command(String method) async {
     try {
       await _channel.invokeMethod(method);
@@ -220,6 +258,11 @@ class _FlareShellState extends State<FlareShell> {
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 150),
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Your Library', style: TextStyle(fontSize: 33, fontWeight: FontWeight.w800, letterSpacing: -1.2)),
+            const SizedBox(height: 6),
+            Text('${_deviceTracks.length} songs on this device', style: const TextStyle(color: _muted, fontSize: 12)),
+            const SizedBox(height: 14),
+            if (_deviceTracks.isNotEmpty) ..._deviceTracks.take(40).map(_deviceTrackRow),
+            if (_deviceTracks.isEmpty) GestureDetector(onTap: _loadDeviceLibrary, child: Container(width: double.infinity, padding: const EdgeInsets.all(16), margin: const EdgeInsets.only(bottom: 16), decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(16)), child: const Text('Allow audio access or tap to scan your device music.', style: TextStyle(color: _muted, fontSize: 12))),),
             const SizedBox(height: 20),
             GestureDetector(onTap: () => _channel.invokeMethod('openLegacy'), child: Container(width: double.infinity, margin: const EdgeInsets.only(bottom: 18), padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(17), border: Border.all(color: Colors.white12)), child: const Row(children: [Icon(CupertinoIcons.music_note_list, color: _accent), SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Open full music library', style: TextStyle(fontWeight: FontWeight.w700)), SizedBox(height: 3), Text('Device songs, YouTube Music playlists and account', style: TextStyle(color: _muted, fontSize: 11))])), Icon(CupertinoIcons.arrow_up_right, color: _muted, size: 17)]))),
             Wrap(spacing: 9, children: ['Playlists', 'Artists', 'Albums', 'Songs'].map((e) => _filterChip(e)).toList()),
