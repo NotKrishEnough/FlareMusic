@@ -90,8 +90,8 @@ class _FlareShellState extends State<FlareShell> {
       body: Stack(
         children: [
           Positioned.fill(child: pages[_tab]),
-          if (true)
-            Positioned(
+          if (_showPlayer) Positioned.fill(child: _nowPlaying()),
+          Positioned(
               left: 18,
               right: 18,
               bottom: 14,
@@ -316,7 +316,99 @@ more feeling.', style: TextStyle(fontSize: 36, height: 1.02, letterSpacing: -1.4
         ),
       );
 
-  Widget _player() => const SizedBox.shrink();
+  Widget _nowPlaying() => Container(
+        color: _ink,
+        child: SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(24, 12, 24, 22),
+            child: Column(
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      onPressed: () => setState(() => _showPlayer = false),
+                      icon: const Icon(CupertinoIcons.chevron_down, size: 23),
+                    ),
+                    const Expanded(
+                      child: Column(children: [
+                        Text('NOW PLAYING', style: TextStyle(fontSize: 9, letterSpacing: 2, color: _muted, fontWeight: FontWeight.w800)),
+                        SizedBox(height: 3),
+                        Text('From your library', style: TextStyle(fontSize: 11, color: Colors.white70)),
+                      ]),
+                    ),
+                    IconButton(onPressed: () {}, icon: const Icon(CupertinoIcons.ellipsis, size: 22)),
+                  ],
+                ),
+                const Spacer(),
+                AspectRatio(
+                  aspectRatio: 1,
+                  child: Container(
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(22),
+                      gradient: LinearGradient(
+                        begin: Alignment.topLeft,
+                        end: Alignment.bottomRight,
+                        colors: tracks[_current].colors,
+                      ),
+                      boxShadow: [BoxShadow(color: tracks[_current].colors.first.withOpacity(.28), blurRadius: 55, spreadRadius: 2)],
+                    ),
+                    child: Center(child: Icon(CupertinoIcons.waveform, size: 110, color: Colors.white.withOpacity(.82))),
+                  ),
+                ),
+                const Spacer(),
+                Row(children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(tracks[_current].title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, letterSpacing: -.6)),
+                    const SizedBox(height: 5),
+                    Text(tracks[_current].artist, style: const TextStyle(color: _muted, fontSize: 14)),
+                  ])),
+                  IconButton(onPressed: () {}, icon: const Icon(CupertinoIcons.heart, color: Colors.white70, size: 23)),
+                ]),
+                const SizedBox(height: 20),
+                SliderTheme(
+                  data: SliderTheme.of(context).copyWith(
+                    trackHeight: 3,
+                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
+                    overlayShape: SliderComponentShape.noOverlay,
+                    activeTrackColor: Colors.white,
+                    inactiveTrackColor: Colors.white24,
+                    thumbColor: Colors.white,
+                  ),
+                  child: Slider(value: .38, onChanged: (_) {}),
+                ),
+                const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  Text('1:24', style: TextStyle(color: _muted, fontSize: 10)),
+                  Text('3:42', style: TextStyle(color: _muted, fontSize: 10)),
+                ]),
+                const SizedBox(height: 18),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+                  IconButton(onPressed: () {}, icon: const Icon(CupertinoIcons.shuffle, color: _muted, size: 21)),
+                  IconButton(onPressed: () { setState(() => _current = (_current - 1 + tracks.length) % tracks.length); _command('previous'); }, icon: const Icon(CupertinoIcons.backward_end_fill, size: 28)),
+                  GestureDetector(
+                    onTap: () {
+                      setState(() => _playing = !_playing);
+                      _command(_playing ? 'play' : 'pause');
+                    },
+                    child: Container(
+                      width: 68, height: 68,
+                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
+                      child: Icon(_playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill, color: _ink, size: 27),
+                    ),
+                  ),
+                  IconButton(onPressed: () { setState(() => _current = (_current + 1) % tracks.length); _command('next'); }, icon: const Icon(CupertinoIcons.forward_end_fill, size: 28)),
+                  IconButton(onPressed: () {}, icon: const Icon(CupertinoIcons.list_bullet, color: _muted, size: 21)),
+                ]),
+                const SizedBox(height: 20),
+                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: const [
+                  Icon(CupertinoIcons.airplayaudio, color: _muted, size: 19),
+                  Icon(CupertinoIcons.quote_bubble, color: _muted, size: 19),
+                  Icon(CupertinoIcons.list_bullet_below_rectangle, color: _muted, size: 19),
+                ]),
+              ],
+            ),
+          ),
+        ),
+      );
 
   Widget _trackRow(Track track, int index) => GestureDetector(
         onTap: () => _playTrack(index),
