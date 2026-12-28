@@ -1,4 +1,5 @@
 import 'dart:ui';
+import 'dart:async';
 
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
@@ -42,6 +43,9 @@ class FlareShell extends StatefulWidget {
 class _FlareShellState extends State<FlareShell> {
   int _tab = 0;
   bool _playing = false;
+  int _positionMs = 0;
+  int _durationMs = 0;
+  Timer? _progressTimer;
   bool _showPlayer = false;
   String _nativeTitle = '';
   String _nativeArtist = '';
@@ -67,10 +71,15 @@ class _FlareShellState extends State<FlareShell> {
           _nativeTitle = state['title']?.toString() ?? '';
           _nativeArtist = state['artist']?.toString() ?? '';
           _playing = state['playing'] == true;
+        _positionMs = (state['positionMs'] as num?)?.toInt() ?? 0;
+        _durationMs = (state['durationMs'] as num?)?.toInt() ?? 0;
+          _positionMs = (state['positionMs'] as num?)?.toInt() ?? 0;
+          _durationMs = (state['durationMs'] as num?)?.toInt() ?? 0;
         });
       }
     });
     _refreshNativeState();
+    _progressTimer = Timer.periodic(const Duration(seconds: 1), (_) => _refreshNativeState());
     _loadDeviceLibrary();
     _loadAccount();
   }
@@ -140,12 +149,29 @@ class _FlareShellState extends State<FlareShell> {
 
   @override
   void dispose() {
+    _progressTimer?.cancel();
     _searchController.dispose();
     super.dispose();
   }
 
   String _field(Map<Object?, Object?> item, String key, [String fallback = '']) =>
       item[key]?.toString().isNotEmpty == true ? item[key].toString() : fallback;
+
+  Future<void> _disconnectAccount() async {
+    try {
+      await _channel.invokeMethod('disconnectAccount');
+      if (!mounted) return;
+      setState(() { _connected = false; _playlists = []; _playlistTracks = []; _playlistId = ''; });
+    } on PlatformException catch (e) {
+      if (mounted) setState(() => _error = e.message ?? 'Could not disconnect account');
+    }
+  }
+
+  String _time(int ms) {
+    final seconds = (ms ~/ 1000).clamp(0, 1 << 30);
+    final minutes = seconds ~/ 60;
+    return '$minutes:${(seconds % 60).toString().padLeft(2, '0')}';
+  }
 
   Future<void> _loadAccount() async {
     try {
@@ -413,6 +439,12 @@ class _FlareShellState extends State<FlareShell> {
           SizedBox(width: double.infinity, child: FilledButton(
             onPressed: _busy ? null : _connectAccount,
             child: Text(_busy ? 'Please wait…' : (_connected ? 'Reconnect account' : 'Connect account')),
+          )),
+          if (_connected) Align(alignment: Alignment.centerRight, child: TextButton.icon(
+            onPressed: _busy ? null : _disconnectAccount,
+            icon: const Icon(CupertinoIcons.person_crop_circle_badge_xmark, size: 17),
+            label: const Text('Disconnect account'),
+            style: TextButton.styleFrom(foregroundColor: const Color(0xFFFF8B82)),
           )),
         ]),
       ),
