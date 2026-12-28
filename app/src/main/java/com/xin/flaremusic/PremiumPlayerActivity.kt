@@ -10,7 +10,6 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.content.ContentUris
 import androidx.core.content.ContextCompat
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.lifecycle.lifecycleScope
 import kotlinx.coroutines.launch
 import androidx.media3.session.MediaController
@@ -28,11 +27,16 @@ class PremiumPlayerActivity : FlutterActivity() {
     private var controllerFuture: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
     private var channel: MethodChannel? = null
     private var loginResult: MethodChannel.Result? = null
-    private val loginLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { response ->
-        val cookie = response.data?.getStringExtra(YouTubeCookieLoginActivity.EXTRA_COOKIE_HEADER)
+
+
+    @Deprecated("Use Activity Result APIs when hosted by ComponentActivity")
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        super.onActivityResult(requestCode, resultCode, data)
+        if (requestCode != LOGIN_REQUEST_CODE) return
+        val cookie = data?.getStringExtra(YouTubeCookieLoginActivity.EXTRA_COOKIE_HEADER)
         val pending = loginResult
         loginResult = null
-        if (response.resultCode == RESULT_OK && !cookie.isNullOrBlank()) {
+        if (resultCode == RESULT_OK && !cookie.isNullOrBlank()) {
             lifecycleScope.launch {
                 try {
                     if (!YouTubeSessionVerifier.verify(cookie)) {
@@ -62,7 +66,7 @@ class PremiumPlayerActivity : FlutterActivity() {
                     if (loginResult != null) result.error("LOGIN_IN_PROGRESS", "A sign-in window is already open.", null)
                     else {
                         loginResult = result
-                        loginLauncher.launch(Intent(this, YouTubeCookieLoginActivity::class.java))
+                        startActivityForResult(Intent(this, YouTubeCookieLoginActivity::class.java), LOGIN_REQUEST_CODE)
                     }
                 }
                 "getAccountStatus" -> result.success(mapOf("connected" to !YouTubeSessionStore.read(this).isNullOrBlank()))
@@ -212,5 +216,6 @@ class PremiumPlayerActivity : FlutterActivity() {
 
     companion object {
         private const val CHANNEL = "com.xin.flaremusic/player"
+        private const val LOGIN_REQUEST_CODE = 4202
     }
 }
