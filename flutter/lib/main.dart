@@ -59,6 +59,44 @@ class _FlareShellState extends State<FlareShell> {
   int _current = 0;
   bool _playing = false;
   bool _showPlayer = false;
+  String _nativeTitle = '';
+  String _nativeArtist = '';
+  bool _nativeHasMedia = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _channel.setMethodCallHandler((call) async {
+      if (call.method == 'playerState' && call.arguments is Map) {
+        final state = Map<Object?, Object?>.from(call.arguments as Map);
+        if (!mounted) return;
+        setState(() {
+          _nativeTitle = state['title']?.toString() ?? '';
+          _nativeArtist = state['artist']?.toString() ?? '';
+          _nativeHasMedia = state['hasMedia'] == true;
+          _playing = state['playing'] == true;
+        });
+      }
+    });
+    _refreshNativeState();
+  }
+
+  Future<void> _refreshNativeState() async {
+    try {
+      final state = await _channel.invokeMapMethod<Object?, Object?>('getState');
+      if (!mounted || state == null) return;
+      setState(() {
+        _nativeTitle = state['title']?.toString() ?? '';
+        _nativeArtist = state['artist']?.toString() ?? '';
+        _nativeHasMedia = state['hasMedia'] == true;
+        _playing = state['playing'] == true;
+      });
+    } on PlatformException {
+      // Keep the UI available when opened in standalone preview mode.
+    } on MissingPluginException {
+      // The Android host supplies this channel in the installed app.
+    }
+  }
 
   Future<void> _command(String method) async {
     try {
@@ -183,6 +221,7 @@ class _FlareShellState extends State<FlareShell> {
           child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Your Library', style: TextStyle(fontSize: 33, fontWeight: FontWeight.w800, letterSpacing: -1.2)),
             const SizedBox(height: 20),
+            GestureDetector(onTap: () => _channel.invokeMethod('openLegacy'), child: Container(width: double.infinity, margin: const EdgeInsets.only(bottom: 18), padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(17), border: Border.all(color: Colors.white12)), child: const Row(children: [Icon(CupertinoIcons.music_note_list, color: _accent), SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Open full music library', style: TextStyle(fontWeight: FontWeight.w700)), SizedBox(height: 3), Text('Device songs, YouTube Music playlists and account', style: TextStyle(color: _muted, fontSize: 11))])), Icon(CupertinoIcons.arrow_up_right, color: _muted, size: 17)]))),
             Wrap(spacing: 9, children: ['Playlists', 'Artists', 'Albums', 'Songs'].map((e) => _filterChip(e)).toList()),
             const SizedBox(height: 24),
             _libraryTile(CupertinoIcons.music_note_list, 'Playlists', 'Your saved collections'),
@@ -252,8 +291,7 @@ class _FlareShellState extends State<FlareShell> {
             Positioned(left: 22, bottom: 23, right: 22, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
               Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: Colors.white.withOpacity(.13), borderRadius: BorderRadius.circular(30)), child: const Text('FLARE EXCLUSIVE MIX', style: TextStyle(fontSize: 9, letterSpacing: 1.7, fontWeight: FontWeight.w800))),
               const SizedBox(height: 12),
-              const Text('A little
-more feeling.', style: TextStyle(fontSize: 36, height: 1.02, letterSpacing: -1.4, fontWeight: FontWeight.w800)),
+              const Text('A little\\nmore feeling.', style: TextStyle(fontSize: 36, height: 1.02, letterSpacing: -1.4, fontWeight: FontWeight.w800)),
               const SizedBox(height: 9),
               const Text('A collection for wherever the night takes you.', style: TextStyle(color: Colors.white70, fontSize: 12)),
               const SizedBox(height: 17),
@@ -286,8 +324,8 @@ more feeling.', style: TextStyle(fontSize: 36, height: 1.02, letterSpacing: -1.4
                       _art(tracks[_current], size: 38, radius: 8),
                       const SizedBox(width: 11),
                       Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(tracks[_current].title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-                        Text(tracks[_current].artist, style: const TextStyle(color: _muted, fontSize: 10)),
+                        Text(_nativeTitle.isNotEmpty ? _nativeTitle : tracks[_current].title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                        Text(_nativeArtist.isNotEmpty ? _nativeArtist : tracks[_current].artist, style: const TextStyle(color: _muted, fontSize: 10)),
                       ])),
                       IconButton(onPressed: () { setState(() => _playing = !_playing); _command(_playing ? 'play' : 'pause'); }, icon: Icon(_playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill, size: 19)),
                       IconButton(onPressed: () { setState(() => _current = (_current + 1) % tracks.length); _command('next'); }, icon: const Icon(CupertinoIcons.forward_end_fill, size: 19)),
@@ -358,9 +396,9 @@ more feeling.', style: TextStyle(fontSize: 36, height: 1.02, letterSpacing: -1.4
                 const Spacer(),
                 Row(children: [
                   Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(tracks[_current].title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, letterSpacing: -.6)),
+                    Text(_nativeTitle.isNotEmpty ? _nativeTitle : tracks[_current].title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, letterSpacing: -.6)),
                     const SizedBox(height: 5),
-                    Text(tracks[_current].artist, style: const TextStyle(color: _muted, fontSize: 14)),
+                    Text(_nativeArtist.isNotEmpty ? _nativeArtist : tracks[_current].artist, style: const TextStyle(color: _muted, fontSize: 14)),
                   ])),
                   IconButton(onPressed: () {}, icon: const Icon(CupertinoIcons.heart, color: Colors.white70, size: 23)),
                 ]),
