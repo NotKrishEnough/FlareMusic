@@ -10,6 +10,9 @@ import android.os.Bundle
 import android.provider.MediaStore
 import android.content.ContentUris
 import androidx.core.content.ContextCompat
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.launch
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
 import io.flutter.embedding.android.FlutterActivity
@@ -24,6 +27,28 @@ class PremiumPlayerActivity : FlutterActivity() {
     private var controller: MediaController? = null
     private var controllerFuture: com.google.common.util.concurrent.ListenableFuture<MediaController>? = null
     private var channel: MethodChannel? = null
+    private var loginResult: MethodChannel.Result? = null
+    private val loginLauncher = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { response ->
+        val cookie = response.data?.getStringExtra(YouTubeCookieLoginActivity.EXTRA_COOKIE_HEADER)
+        val pending = loginResult
+        loginResult = null
+        if (response.resultCode == RESULT_OK && !cookie.isNullOrBlank()) {
+            lifecycleScope.launch {
+                try {
+                    if (!YouTubeSessionVerifier.verify(cookie)) {
+                        pending?.error("AUTH_FAILED", "YouTube Music session could not be verified.", null)
+                        return@launch
+                    }
+                    YouTubeSessionStore.save(this@PremiumPlayerActivity, cookie)
+                    pending?.success(mapOf("connected" to true))
+                } catch (error: Exception) {
+                    pending?.error("AUTH_FAILED", error.message, null)
+                }
+            }
+        } else {
+            pending?.success(mapOf("connected" to false))
+        }
+    }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -33,6 +58,59 @@ class PremiumPlayerActivity : FlutterActivity() {
             when (call.method) {
                 "getState" -> result.success(active?.let(::playerState) ?: emptyState())
                 "getLibrary" -> result.success(readDeviceLibrary())
+                "connectAccount" -> {
+                    if (loginResult != null) result.error("LOGIN_IN_PROGRESS", "A sign-in window is already open.", null)
+                    else {
+                        loginResult = result
+                        loginLauncher.launch(Intent(this, YouTubeCookieLoginActivity::class.java))
+                    }
+                }
+                "getAccountStatus" -> result.success(mapOf("connected" to !YouTubeSessionStore.read(this).isNullOrBlank()))
+                "disconnectAccount" -> {
+                    YouTubeSessionStore.clear(this)
+                    result.success(true)
+                }
+                "getPlaylists" -> lifecycleScope.launch {
+                    try {
+                        val cookie = YouTubeSessionStore.read(this@PremiumPlayerActivity)
+                            ?: throw IllegalStateException("Connect your YouTube Music account first.")
+                        val playlists = YouTubePlaylists.fetchFromMusicSession(cookie)
+                        result.success(playlists.map { mapOf("id" to it.id, "title" to it.title, "description" to it.description, "itemCount" to it.itemCount, "thumbnail" to it.thumbnail) })
+                    } catch (error: Exception) { result.error("PLAYLISTS_FAILED", error.message, null) }
+                }
+                "getPlaylistTracks" -> lifecycleScope.launch {
+                    try {
+                        val cookie = YouTubeSessionStore.read(this@PremiumPlayerActivity)
+                            ?: throw IllegalStateException("Connect your YouTube Music account first.")
+                        val id = call.argument<String>("playlistId") ?: throw IllegalArgumentException("Missing playlist ID.")
+                        val songs = YouTubePlaylists.fetchPlaylistTracks(cookie, id)
+                        result.success(songs.map { mapOf("videoId" to it.videoId, "title" to it.title, "artist" to it.artist, "thumbnail" to it.thumbnail) })
+                    } catch (error: Exception) { result.error("PLAYLIST_TRACKS_FAILED", error.message, null) }
+                }
+                "searchOnline" -> lifecycleScope.launch {
+                    try {
+                        val songs = InnerTubeClient().search(call.argument<String>("query").orEmpty())
+                        result.success(songs.map { mapOf("videoId" to it.videoId, "title" to it.title, "artist" to it.author, "duration" to it.duration, "thumbnail" to it.thumbnail) })
+                    } catch (error: Exception) { result.error("SEARCH_FAILED", error.message, null) }
+                }
+                "playOnline" -> lifecycleScope.launch {
+                    try {
+                        val id = call.argument<String>("videoId") ?: throw IllegalArgumentException("Missing video ID.")
+                        val streamUrl = NewPipeAudioResolver.resolve(id)
+                        val metadata = androidx.media3.common.MediaMetadata.Builder()
+                            .setTitle(call.argument<String>("title"))
+                            .setArtist(call.argument<String>("artist"))
+                            .setArtworkUri(call.argument<String>("thumbnail")?.let(Uri::parse))
+                            .build()
+                        val media = androidx.media3.common.MediaItem.Builder()
+                            .setUri(streamUrl).setMediaId(id).setMediaMetadata(metadata).build()
+                        val player = controller ?: throw IllegalStateException("Player service is not ready.")
+                        player.setMediaItem(media)
+                        player.prepare()
+                        player.play()
+                        result.success(true)
+                    } catch (error: Exception) { result.error("PLAYBACK_FAILED", error.message, null) }
+                }
                 "playLocal" -> {
                     val uri = call.argument<String>("uri")
                     if (active != null && !uri.isNullOrBlank()) {
@@ -49,10 +127,6 @@ class PremiumPlayerActivity : FlutterActivity() {
                     val position = call.argument<Number>("positionMs")?.toLong()
                     if (active != null && position != null) active.seekTo(position)
                     result.success(active != null && position != null)
-                }
-                "openLegacy" -> {
-                    startActivity(Intent(this, MainActivity::class.java))
-                    result.success(true)
                 }
                 else -> result.notImplemented()
             }
