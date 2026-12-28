@@ -502,7 +502,19 @@ class _FlareShellState extends State<FlareShell> {
           const SizedBox(height: 5),
           Text(_nativeArtist, style: const TextStyle(color: _muted, fontSize: 13)),
         ])),
-        const SizedBox(height: 18),
+        const SizedBox(height: 12),
+        SliderTheme(data: SliderTheme.of(context).copyWith(trackHeight: 3, thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5)), child: Slider(
+          value: _durationMs > 0 ? _positionMs.clamp(0, _durationMs).toDouble() : 0,
+          max: _durationMs > 0 ? _durationMs.toDouble() : 1,
+          onChanged: _durationMs > 0 ? (value) => setState(() => _positionMs = value.toInt()) : null,
+          onChangeEnd: _durationMs > 0 ? (value) => _channel.invokeMethod('seekTo', {'positionMs': value.toInt()}) : null,
+          activeColor: _accent,
+        )),
+        Padding(padding: const EdgeInsets.symmetric(horizontal: 4), child: Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
+          Text(_time(_positionMs), style: const TextStyle(color: _muted, fontSize: 10)),
+          Text(_time(_durationMs), style: const TextStyle(color: _muted, fontSize: 10)),
+        ])),
+        const SizedBox(height: 12),
         Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
           IconButton(onPressed: () => _command('previous'), icon: const Icon(CupertinoIcons.backward_end_fill, size: 27)),
           IconButton.filled(
