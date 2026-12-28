@@ -327,9 +327,9 @@ class _FlareShellState extends State<FlareShell> {
           clipBehavior: Clip.antiAlias,
           decoration: BoxDecoration(borderRadius: BorderRadius.circular(27), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF5B284E), Color(0xFF171B39), Color(0xFF101014)])),
           child: Stack(children: [
-            Positioned(right: -38, top: 24, child: Transform.rotate(angle: -.13, child: Container(width: 260, height: 260, decoration: BoxDecoration(borderRadius: BorderRadius.circular(35), gradient: const LinearGradient(colors: [Color(0xFFFFA17A), Color(0xFF8D3D75), Color(0xFF202A60)]), boxShadow: [BoxShadow(color: Colors.black.withOpacity(.3), blurRadius: 45)])))),
+            Positioned(right: -38, top: 24, child: Transform.rotate(angle: -.13, child: Container(width: 260, height: 260, decoration: BoxDecoration(borderRadius: BorderRadius.circular(35), gradient: const LinearGradient(colors: [Color(0xFFFFA17A), Color(0xFF8D3D75), Color(0xFF202A60)]), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .3), blurRadius: 45)])))),
             Positioned(left: 22, bottom: 23, right: 22, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: Colors.white.withOpacity(.13), borderRadius: BorderRadius.circular(30)), child: const Text('FLARE EXCLUSIVE MIX', style: TextStyle(fontSize: 9, letterSpacing: 1.7, fontWeight: FontWeight.w800))),
+              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .13), borderRadius: BorderRadius.circular(30)), child: const Text('FLARE EXCLUSIVE MIX', style: TextStyle(fontSize: 9, letterSpacing: 1.7, fontWeight: FontWeight.w800))),
               const SizedBox(height: 12),
               const Text('A little\\nmore feeling.', style: TextStyle(fontSize: 36, height: 1.02, letterSpacing: -1.4, fontWeight: FontWeight.w800)),
               const SizedBox(height: 9),
@@ -352,7 +352,7 @@ class _FlareShellState extends State<FlareShell> {
         child: BackdropFilter(
           filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
           child: Container(
-            decoration: BoxDecoration(color: const Color(0xDD202024), borderRadius: BorderRadius.circular(28), border: Border.all(color: Colors.white.withOpacity(.10))),
+            decoration: BoxDecoration(color: const Color(0xDD202024), borderRadius: BorderRadius.circular(28), border: Border.all(color: Colors.white.withValues(alpha: .10))),
             padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
             child: Column(mainAxisSize: MainAxisSize.min, children: [
               if (true)
@@ -380,7 +380,7 @@ class _FlareShellState extends State<FlareShell> {
                   child: AnimatedContainer(
                     duration: const Duration(milliseconds: 220),
                     padding: const EdgeInsets.symmetric(vertical: 9),
-                    decoration: BoxDecoration(color: _tab == i ? Colors.white.withOpacity(.10) : Colors.transparent, borderRadius: BorderRadius.circular(18)),
+                    decoration: BoxDecoration(color: _tab == i ? Colors.white.withValues(alpha: .10) : Colors.transparent, borderRadius: BorderRadius.circular(18)),
                     child: Column(mainAxisSize: MainAxisSize.min, children: [
                       Icon(icons[i], size: 19, color: _tab == i ? Colors.white : _muted),
                       const SizedBox(height: 4),
@@ -428,9 +428,9 @@ class _FlareShellState extends State<FlareShell> {
                         end: Alignment.bottomRight,
                         colors: tracks[_current].colors,
                       ),
-                      boxShadow: [BoxShadow(color: tracks[_current].colors.first.withOpacity(.28), blurRadius: 55, spreadRadius: 2)],
+                      boxShadow: [BoxShadow(color: tracks[_current].colors.first.withValues(alpha: .28), blurRadius: 55, spreadRadius: 2)],
                     ),
-                    child: Center(child: Icon(CupertinoIcons.waveform, size: 110, color: Colors.white.withOpacity(.82))),
+                    child: Center(child: Icon(CupertinoIcons.waveform, size: 110, color: Colors.white.withValues(alpha: .82))),
                   ),
                 ),
                 const Spacer(),
@@ -509,7 +509,7 @@ class _FlareShellState extends State<FlareShell> {
           borderRadius: BorderRadius.circular(radius ?? 15),
           gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: track.colors),
         ),
-        child: Center(child: Icon(CupertinoIcons.waveform, color: Colors.white.withOpacity(.8), size: size * .38)),
+        child: Center(child: Icon(CupertinoIcons.waveform, color: Colors.white.withValues(alpha: .8), size: size * .38)),
       );
 
   Widget _avatar() => Container(width: 42, height: 42, decoration: BoxDecoration(shape: BoxShape.circle, color: _surface, border: Border.all(color: Colors.white12)), child: const Icon(CupertinoIcons.person_fill, size: 18, color: Colors.white70));
