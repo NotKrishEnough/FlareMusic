@@ -33,21 +33,6 @@ class FlareApp extends StatelessWidget {
       );
 }
 
-class Track {
-  const Track(this.title, this.artist, this.colors, {this.duration = '3:42'});
-  final String title;
-  final String artist;
-  final List<Color> colors;
-  final String duration;
-}
-
-const tracks = <Track>[
-  Track('Midnight City', 'M83', [Color(0xFF172B65), Color(0xFFEC6D75)]),
-  Track('The Less I Know The Better', 'Tame Impala', [Color(0xFFCB5A32), Color(0xFF2A174A)]),
-  Track('After Dark', 'Mr.Kitty', [Color(0xFF152B3C), Color(0xFF8A477D)]),
-  Track('505', 'Arctic Monkeys', [Color(0xFFB06B3C), Color(0xFF29212B)]),
-];
-
 class FlareShell extends StatefulWidget {
   const FlareShell({super.key});
   @override
@@ -124,8 +109,9 @@ class _FlareShellState extends State<FlareShell> {
     try {
       await _channel.invokeMethod('playLocal', {'uri': uri, 'title': track['title'], 'artist': track['artist'], 'album': track['album']});
       await _refreshNativeState();
+      if (mounted) setState(() => _showPlayer = true);
     } on PlatformException {
-      // Keep the library available if the media session is unavailable.
+      if (mounted) setState(() => _error = 'Could not play this track.');
     }
   }
 
@@ -276,6 +262,24 @@ class _FlareShellState extends State<FlareShell> {
         children: [
           Positioned.fill(child: pages[_tab]),
           if (_showPlayer) Positioned.fill(child: _nowPlaying()),
+          if (_nativeTitle.isNotEmpty && !_showPlayer)
+            Positioned(left: 14, right: 14, bottom: 82, child: GestureDetector(
+              onTap: () => setState(() => _showPlayer = true),
+              child: Container(
+                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
+                decoration: BoxDecoration(color: const Color(0xE51B1B20), borderRadius: BorderRadius.circular(15), border: Border.all(color: Colors.white12)),
+                child: Row(children: [
+                  const Icon(CupertinoIcons.waveform, color: _accent, size: 25),
+                  const SizedBox(width: 10),
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(_nativeTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
+                    Text(_nativeArtist, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _muted, fontSize: 10)),
+                  ])),
+                  IconButton(onPressed: () => _command(_playing ? 'pause' : 'play'), icon: Icon(_playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill, size: 18)),
+                  IconButton(onPressed: () => _command('next'), icon: const Icon(CupertinoIcons.forward_end_fill, size: 18)),
+                ]),
+              ),
+            )),
           Positioned(
               left: 18,
               right: 18,
@@ -483,18 +487,4 @@ class _FlareShellState extends State<FlareShell> {
 
 
 
-}
-
-class _CategoryCard extends StatelessWidget {
-  const _CategoryCard(this.title, this.a, this.b);
-  final String title;
-  final Color a;
-  final Color b;
-  @override
-  Widget build(BuildContext context) => Container(
-        decoration: BoxDecoration(borderRadius: BorderRadius.circular(17), gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [a, b])),
-        padding: const EdgeInsets.all(15),
-        alignment: Alignment.bottomLeft,
-        child: Text(title, style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w800)),
-      );
 }
