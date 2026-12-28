@@ -256,7 +256,7 @@ class _FlareShellState extends State<FlareShell> {
   Widget _library() => SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(22, 20, 22, 150),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             const Text('Your Library', style: TextStyle(fontSize: 33, fontWeight: FontWeight.w800, letterSpacing: -1.2)),
             const SizedBox(height: 6),
             Text('${_deviceTracks.length} songs on this device', style: const TextStyle(color: _muted, fontSize: 12)),
@@ -272,7 +272,7 @@ class _FlareShellState extends State<FlareShell> {
             _libraryTile(CupertinoIcons.square_stack, 'Albums', 'Your album collection'),
             _libraryTile(CupertinoIcons.music_note, 'Songs', 'All your music'),
             _libraryTile(CupertinoIcons.arrow_down_circle, 'Downloaded', 'Available offline'),
-          ]),
+          ])),
         ),
       );
 
