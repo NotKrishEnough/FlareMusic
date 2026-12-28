@@ -1,7 +1,7 @@
 name: Android APK
 on:
   push:
-    branches: [main, liquid-glass-redesign]
+    branches: [main, liquid-glass-redesign, flutter-premium-redesign]
   pull_request:
     branches: [main]
   workflow_dispatch:
@@ -19,6 +19,17 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+      - name: Validate Flutter UI
+        working-directory: flutter
+        run: |
+          flutter pub get
+          flutter analyze
+          flutter test
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
