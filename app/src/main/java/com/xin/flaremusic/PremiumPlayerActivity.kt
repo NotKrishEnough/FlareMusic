@@ -122,6 +122,8 @@ class PremiumPlayerActivity : FlutterActivity() {
                 "play" -> { active?.play(); result.success(active != null) }
                 "pause" -> { active?.pause(); result.success(active != null) }
                 "next" -> { active?.seekToNextMediaItem(); result.success(active != null) }
+                "toggleShuffle" -> { if (active != null) active.shuffleModeEnabled = !active.shuffleModeEnabled; result.success(active?.shuffleModeEnabled ?: false) }
+                "toggleRepeat" -> { if (active != null) active.repeatMode = if (active.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ALL) androidx.media3.common.Player.REPEAT_MODE_OFF else androidx.media3.common.Player.REPEAT_MODE_ALL; result.success(active?.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ALL) }
                 "previous" -> { active?.seekToPreviousMediaItem(); result.success(active != null) }
                 "seekTo" -> {
                     val position = call.argument<Number>("positionMs")?.toLong()
@@ -187,14 +189,16 @@ class PremiumPlayerActivity : FlutterActivity() {
             "playing" to player.isPlaying,
             "positionMs" to player.currentPosition,
             "durationMs" to player.duration.takeIf { it >= 0 } ,
-            "hasMedia" to (player.mediaItemCount > 0)
+            "hasMedia" to (player.mediaItemCount > 0),
+            "shuffle" to player.shuffleModeEnabled,
+            "repeat" to (player.repeatMode == androidx.media3.common.Player.REPEAT_MODE_ALL)
         )
     }
 
     private fun emptyState() = mapOf(
         "title" to "", "artist" to "", "album" to "",
         "playing" to false, "positionMs" to 0L,
-        "durationMs" to null, "hasMedia" to false
+        "durationMs" to null, "hasMedia" to false, "shuffle" to false, "repeat" to false
     )
 
     override fun onStop() {
