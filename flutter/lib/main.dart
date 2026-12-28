@@ -61,7 +61,6 @@ class _FlareShellState extends State<FlareShell> {
   bool _showPlayer = false;
   String _nativeTitle = '';
   String _nativeArtist = '';
-  bool _nativeHasMedia = false;
   List<Map<Object?, Object?>> _deviceTracks = <Map<Object?, Object?>>[];
 
   @override
@@ -74,7 +73,6 @@ class _FlareShellState extends State<FlareShell> {
         setState(() {
           _nativeTitle = state['title']?.toString() ?? '';
           _nativeArtist = state['artist']?.toString() ?? '';
-          _nativeHasMedia = state['hasMedia'] == true;
           _playing = state['playing'] == true;
         });
       }
@@ -90,7 +88,6 @@ class _FlareShellState extends State<FlareShell> {
       setState(() {
         _nativeTitle = state['title']?.toString() ?? '';
         _nativeArtist = state['artist']?.toString() ?? '';
-        _nativeHasMedia = state['hasMedia'] == true;
         _playing = state['playing'] == true;
       });
     } on PlatformException {
