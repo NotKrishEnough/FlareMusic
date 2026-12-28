@@ -56,12 +56,20 @@ class FlareShell extends StatefulWidget {
 
 class _FlareShellState extends State<FlareShell> {
   int _tab = 0;
-  int _current = 0;
   bool _playing = false;
   bool _showPlayer = false;
   String _nativeTitle = '';
   String _nativeArtist = '';
   List<Map<Object?, Object?>> _deviceTracks = <Map<Object?, Object?>>[];
+  List<Map<Object?, Object?>> _searchResults = [];
+  List<Map<Object?, Object?>> _playlists = [];
+  List<Map<Object?, Object?>> _playlistTracks = [];
+  bool _connected = false;
+  bool _busy = false;
+  String _error = '';
+  String _playlistId = '';
+  String _playlistTitle = '';
+  final TextEditingController _searchController = TextEditingController();
 
   @override
   void initState() {
@@ -79,6 +87,7 @@ class _FlareShellState extends State<FlareShell> {
     });
     _refreshNativeState();
     _loadDeviceLibrary();
+    _loadAccount();
   }
 
   Future<void> _refreshNativeState() async {
@@ -143,13 +152,116 @@ class _FlareShellState extends State<FlareShell> {
     }
   }
 
-  void _playTrack(int index) {
-    setState(() {
-      _current = index;
-      _playing = true;
-    });
-    _command('play');
+  @override
+  void dispose() {
+    _searchController.dispose();
+    super.dispose();
   }
+
+  String _field(Map<Object?, Object?> item, String key, [String fallback = '']) =>
+      item[key]?.toString().isNotEmpty == true ? item[key].toString() : fallback;
+
+  Future<void> _loadAccount() async {
+    try {
+      final status = await _channel.invokeMapMethod<Object?, Object?>('getAccountStatus');
+      if (!mounted) return;
+      setState(() => _connected = status?['connected'] == true);
+      if (_connected) await _loadPlaylists();
+    } on PlatformException catch (e) {
+      if (mounted) setState(() => _error = e.message ?? 'Account status unavailable');
+    }
+  }
+
+  Future<void> _connectAccount() async {
+    setState(() { _busy = true; _error = ''; });
+    try {
+      final status = await _channel.invokeMapMethod<Object?, Object?>('connectAccount');
+      if (!mounted) return;
+      setState(() => _connected = status?['connected'] == true);
+      if (_connected) await _loadPlaylists();
+    } on PlatformException catch (e) {
+      if (mounted) setState(() => _error = e.message ?? 'Sign-in failed');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _loadPlaylists() async {
+    setState(() { _busy = true; _error = ''; });
+    try {
+      final rows = await _channel.invokeListMethod<Object?>('getPlaylists');
+      if (!mounted) return;
+      setState(() => _playlists = (rows ?? []).whereType<Map>().map((e) => Map<Object?, Object?>.from(e)).toList());
+    } on PlatformException catch (e) {
+      if (mounted) setState(() => _error = e.message ?? 'Could not load playlists');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _searchOnline() async {
+    final query = _searchController.text.trim();
+    if (query.isEmpty) return;
+    setState(() { _busy = true; _error = ''; _searchResults = []; });
+    try {
+      final rows = await _channel.invokeListMethod<Object?>('searchOnline', {'query': query});
+      if (!mounted) return;
+      setState(() => _searchResults = (rows ?? []).whereType<Map>().map((e) => Map<Object?, Object?>.from(e)).toList());
+    } on PlatformException catch (e) {
+      if (mounted) setState(() => _error = e.message ?? 'Search failed');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _playOnline(Map<Object?, Object?> item) async {
+    setState(() { _busy = true; _error = ''; });
+    try {
+      await _channel.invokeMethod('playOnline', {
+        'videoId': _field(item, 'videoId'), 'title': _field(item, 'title'),
+        'artist': _field(item, 'artist'), 'thumbnail': _field(item, 'thumbnail')
+      });
+      await _refreshNativeState();
+      if (mounted) setState(() => _showPlayer = true);
+    } on PlatformException catch (e) {
+      if (mounted) setState(() => _error = e.message ?? 'Playback failed');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Future<void> _openPlaylist(Map<Object?, Object?> item) async {
+    final id = _field(item, 'id');
+    if (id.isEmpty) return;
+    setState(() { _playlistId = id; _playlistTitle = _field(item, 'title', 'Playlist'); _playlistTracks = []; _busy = true; _error = ''; });
+    try {
+      final rows = await _channel.invokeListMethod<Object?>('getPlaylistTracks', {'playlistId': id});
+      if (!mounted) return;
+      setState(() => _playlistTracks = (rows ?? []).whereType<Map>().map((e) => Map<Object?, Object?>.from(e)).toList());
+    } on PlatformException catch (e) {
+      if (mounted) setState(() => _error = e.message ?? 'Could not open playlist');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  Widget _onlineRow(Map<Object?, Object?> item) => ListTile(
+    contentPadding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
+    leading: _artwork(_field(item, 'thumbnail')),
+    title: Text(_field(item, 'title', 'Unknown title'), maxLines: 2, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w700)),
+    subtitle: Text(_field(item, 'artist', 'YouTube'), maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(color: _muted, fontSize: 11)),
+    trailing: const Icon(CupertinoIcons.play_circle, color: _accent),
+    onTap: () => _playOnline(item),
+  );
+
+  Widget _artwork(String uri) => ClipRRect(
+    borderRadius: BorderRadius.circular(10),
+    child: SizedBox(width: 48, height: 48, child: uri.startsWith('http') || uri.startsWith('content:')
+      ? Image.network(uri, fit: BoxFit.cover, errorBuilder: (_, __, ___) => _artFallback())
+      : _artFallback()),
+  );
+
+  Widget _artFallback() => Container(color: _surface, child: const Icon(CupertinoIcons.waveform, color: _accent));
 
   @override
   Widget build(BuildContext context) {
@@ -176,364 +288,201 @@ class _FlareShellState extends State<FlareShell> {
   }
 
   Widget _home() => SafeArea(
-        bottom: false,
-        child: CustomScrollView(
-          physics: const BouncingScrollPhysics(),
-          slivers: [
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(22, 16, 22, 18),
-              sliver: SliverToBoxAdapter(
-                child: Row(
-                  children: [
-                    const Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('MONDAY, 28 DECEMBER', style: TextStyle(color: _muted, fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w700)),
-                          SizedBox(height: 7),
-                          Text('Listen now.', style: TextStyle(fontSize: 34, height: 1, fontWeight: FontWeight.w800, letterSpacing: -1.4)),
-                        ],
-                      ),
-                    ),
-                    _avatar(),
-                  ],
-                ),
-              ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.symmetric(horizontal: 20),
-              sliver: SliverToBoxAdapter(child: _featured()),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(22, 30, 22, 14),
-              sliver: SliverToBoxAdapter(child: _sectionTitle('Made for your mood', 'SEE ALL')),
-            ),
-            SliverToBoxAdapter(
-              child: SizedBox(
-                height: 174,
-                child: ListView.separated(
-                  padding: const EdgeInsets.symmetric(horizontal: 20),
-                  scrollDirection: Axis.horizontal,
-                  itemCount: tracks.length,
-                  separatorBuilder: (_, __) => const SizedBox(width: 13),
-                  itemBuilder: (_, i) => SizedBox(
-                    width: 132,
-                    child: GestureDetector(
-                      onTap: () => _playTrack(i),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Expanded(child: _art(tracks[i], radius: 17)),
-                          const SizedBox(height: 9),
-                          Text(tracks[i].title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w700)),
-                          Text(tracks[i].artist, style: const TextStyle(color: _muted, fontSize: 11)),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(22, 29, 22, 12),
-              sliver: SliverToBoxAdapter(child: _sectionTitle('Recently played', 'HISTORY')),
-            ),
-            SliverPadding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 150),
-              sliver: SliverList.separated(
-                itemCount: tracks.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 12),
-                itemBuilder: (_, i) => _trackRow(tracks[i], i),
-              ),
-            ),
-          ],
-        ),
-      );
+    child: RefreshIndicator(
+      onRefresh: _loadDeviceLibrary,
+      child: ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 150), children: [
+        const Text('FLARE MUSIC', style: TextStyle(color: _muted, fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 6),
+        const Text('Your sound.', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 24),
+        Row(children: [
+          Expanded(child: _quickAction(CupertinoIcons.search, 'Search music', () => setState(() => _tab = 2))),
+          const SizedBox(width: 10),
+          Expanded(child: _quickAction(CupertinoIcons.music_note_list, 'Your library', () => setState(() => _tab = 1))),
+        ]),
+        const SizedBox(height: 26),
+        Text('ON THIS DEVICE  •  ${_deviceTracks.length} TRACKS', style: const TextStyle(color: _muted, fontSize: 10, letterSpacing: 1.4, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 10),
+        if (_deviceTracks.isEmpty)
+          const Text('No device music found. Grant audio access and refresh the library.', style: TextStyle(color: _muted))
+        else
+          ..._deviceTracks.take(30).map(_deviceTrackRow),
+        if (_error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 12), child: Text(_error, style: const TextStyle(color: Color(0xFFFF8B82), fontSize: 12))),
+      ]),
+    ),
+  );
+
+  Widget _quickAction(IconData icon, String title, VoidCallback onTap) => InkWell(
+    onTap: onTap, borderRadius: BorderRadius.circular(16),
+    child: Container(padding: const EdgeInsets.all(16), decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(16)),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Icon(icon, color: _accent), const SizedBox(height: 15),
+        Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
+      ])),
+  );
+
 
   Widget _library() => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 20, 22, 150),
-          child: SingleChildScrollView(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Your Library', style: TextStyle(fontSize: 33, fontWeight: FontWeight.w800, letterSpacing: -1.2)),
-            const SizedBox(height: 6),
-            Text('${_deviceTracks.length} songs on this device', style: const TextStyle(color: _muted, fontSize: 12)),
-            const SizedBox(height: 14),
-            if (_deviceTracks.isNotEmpty) ..._deviceTracks.take(40).map(_deviceTrackRow),
-            if (_deviceTracks.isEmpty) GestureDetector(onTap: _loadDeviceLibrary, child: Container(width: double.infinity, padding: const EdgeInsets.all(16), margin: const EdgeInsets.only(bottom: 16), decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(16)), child: const Text('Allow audio access or tap to scan your device music.', style: TextStyle(color: _muted, fontSize: 12))),),
-            const SizedBox(height: 20),
-            GestureDetector(onTap: () => _channel.invokeMethod('openLegacy'), child: Container(width: double.infinity, margin: const EdgeInsets.only(bottom: 18), padding: const EdgeInsets.all(15), decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(17), border: Border.all(color: Colors.white12)), child: const Row(children: [Icon(CupertinoIcons.music_note_list, color: _accent), SizedBox(width: 12), Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [Text('Open full music library', style: TextStyle(fontWeight: FontWeight.w700)), SizedBox(height: 3), Text('Device songs, YouTube Music playlists and account', style: TextStyle(color: _muted, fontSize: 11))])), Icon(CupertinoIcons.arrow_up_right, color: _muted, size: 17)]))),
-            Wrap(spacing: 9, children: ['Playlists', 'Artists', 'Albums', 'Songs'].map((e) => _filterChip(e)).toList()),
-            const SizedBox(height: 24),
-            _libraryTile(CupertinoIcons.music_note_list, 'Playlists', 'Your saved collections'),
-            _libraryTile(CupertinoIcons.person_2, 'Artists', 'Artists you follow'),
-            _libraryTile(CupertinoIcons.square_stack, 'Albums', 'Your album collection'),
-            _libraryTile(CupertinoIcons.music_note, 'Songs', 'All your music'),
-            _libraryTile(CupertinoIcons.arrow_down_circle, 'Downloaded', 'Available offline'),
-          ])),
-        ),
-      );
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(18, 18, 18, 145),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Row(children: [
+          Expanded(child: Text(_playlistId.isEmpty ? 'Library' : _playlistTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 30, fontWeight: FontWeight.w800))),
+          if (_playlistId.isNotEmpty) IconButton(onPressed: () => setState(() { _playlistId = ''; _playlistTracks = []; }), icon: const Icon(CupertinoIcons.chevron_left)),
+          IconButton(onPressed: _loadDeviceLibrary, icon: const Icon(CupertinoIcons.refresh, color: _accent)),
+        ]),
+        if (_error.isNotEmpty) Text(_error, style: const TextStyle(color: Color(0xFFFF8B82), fontSize: 12)),
+        Expanded(child: _playlistId.isNotEmpty
+          ? _busy && _playlistTracks.isEmpty ? const Center(child: CircularProgressIndicator())
+            : ListView(children: _playlistTracks.map(_onlineRow).toList())
+          : ListView(children: [
+              const Text('DEVICE MUSIC', style: TextStyle(color: _muted, fontSize: 10, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
+              ..._deviceTracks.map(_deviceTrackRow),
+              const SizedBox(height: 18),
+              Row(children: [
+                const Expanded(child: Text('YOUTUBE MUSIC PLAYLISTS', style: TextStyle(color: _muted, fontSize: 10, letterSpacing: 1.6, fontWeight: FontWeight.w800))),
+                TextButton(onPressed: _connected ? _loadPlaylists : _connectAccount, child: Text(_connected ? 'Refresh' : 'Connect')),
+              ]),
+              if (!_connected) const Text('Connect your account to load your saved playlists.', style: TextStyle(color: _muted, fontSize: 12))
+              else if (_playlists.isEmpty && !_busy) const Text('No playlists found.', style: TextStyle(color: _muted, fontSize: 12))
+              else ..._playlists.map((p) => ListTile(
+                contentPadding: EdgeInsets.zero,
+                leading: _artwork(_field(p, 'thumbnail')),
+                title: Text(_field(p, 'title', 'Playlist'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                subtitle: Text(_field(p, 'description', 'YouTube Music playlist'), maxLines: 1, overflow: TextOverflow.ellipsis),
+                trailing: const Icon(CupertinoIcons.chevron_right, size: 16),
+                onTap: () => _openPlaylist(p),
+              )),
+            ])),
+      ]),
+    ),
+  );
+
 
   Widget _search() => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 20, 22, 150),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('Search', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800, letterSpacing: -1)),
-            const SizedBox(height: 22),
-            Container(
-              decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(16)),
-              child: const TextField(
-                decoration: InputDecoration(
-                  hintText: 'Artists, songs, albums',
-                  hintStyle: TextStyle(color: _muted),
-                  prefixIcon: Icon(CupertinoIcons.search, color: _muted),
-                  border: InputBorder.none,
-                  contentPadding: EdgeInsets.symmetric(vertical: 17),
-                ),
-              ),
+    child: Padding(
+      padding: const EdgeInsets.fromLTRB(18, 20, 18, 145),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        const Text('Search', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800)),
+        const SizedBox(height: 18),
+        Container(
+          decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(15)),
+          child: TextField(
+            controller: _searchController,
+            textInputAction: TextInputAction.search,
+            onSubmitted: (_) => _searchOnline(),
+            decoration: InputDecoration(
+              hintText: 'Songs, artists, albums',
+              hintStyle: const TextStyle(color: _muted),
+              prefixIcon: const Icon(CupertinoIcons.search, color: _muted),
+              suffixIcon: IconButton(onPressed: _busy ? null : _searchOnline, icon: const Icon(CupertinoIcons.arrow_right_circle_fill, color: _accent)),
+              border: InputBorder.none,
+              contentPadding: const EdgeInsets.symmetric(vertical: 16),
             ),
-            const SizedBox(height: 28),
-            const Text('BROWSE CATEGORIES', style: TextStyle(color: _muted, fontSize: 10, letterSpacing: 1.8, fontWeight: FontWeight.w700)),
-            const SizedBox(height: 15),
-            Expanded(child: GridView.count(crossAxisCount: 2, mainAxisSpacing: 12, crossAxisSpacing: 12, childAspectRatio: 1.55, children: const [
-              _CategoryCard('Essentials', Color(0xFF6B55C8), Color(0xFFB56A9E)),
-              _CategoryCard('Chill', Color(0xFF236A70), Color(0xFF78A69A)),
-              _CategoryCard('Focus', Color(0xFF344E78), Color(0xFF7896C0)),
-              _CategoryCard('Electronic', Color(0xFF9A452F), Color(0xFFE18A52)),
-            ])),
-          ]),
+          ),
         ),
-      );
+        if (_busy) const Padding(padding: EdgeInsets.only(top: 12), child: LinearProgressIndicator(minHeight: 2)),
+        if (_error.isNotEmpty) Padding(padding: const EdgeInsets.only(top: 10), child: Text(_error, style: const TextStyle(color: Color(0xFFFF8B82), fontSize: 12))),
+        const SizedBox(height: 12),
+        Expanded(child: _searchResults.isEmpty
+          ? const Center(child: Text('Search YouTube to discover music.', style: TextStyle(color: _muted)))
+          : ListView(children: _searchResults.map(_onlineRow).toList())),
+      ]),
+    ),
+  );
+
 
   Widget _collection() => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(22, 20, 22, 150),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            const Text('For you', style: TextStyle(fontSize: 34, fontWeight: FontWeight.w800)),
-            const SizedBox(height: 8),
-            const Text('Your music, your way.', style: TextStyle(color: _muted)),
-            const SizedBox(height: 28),
-            _libraryTile(CupertinoIcons.heart, 'Loved songs', 'Your favourites'),
-            _libraryTile(CupertinoIcons.clock, 'Recently played', 'Pick up where you left off'),
-            _libraryTile(CupertinoIcons.waveform, 'Listening history', 'Your recent listening'),
-            _libraryTile(CupertinoIcons.settings, 'Settings', 'Personalise your experience'),
-          ]),
-        ),
-      );
+    child: ListView(padding: const EdgeInsets.fromLTRB(20, 20, 20, 145), children: [
+      const Text('Settings', style: TextStyle(fontSize: 32, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 22),
+      const Text('YOUTUBE MUSIC ACCOUNT', style: TextStyle(color: _muted, fontSize: 10, letterSpacing: 1.5, fontWeight: FontWeight.w800)),
+      const SizedBox(height: 10),
+      Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(16)),
+        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_connected ? 'Account connected' : 'Not connected', style: const TextStyle(fontWeight: FontWeight.w700)),
+          const SizedBox(height: 5),
+          Text(_connected ? 'Your playlists are available in Library.' : 'Sign in with the secure in-app web login.', style: const TextStyle(color: _muted, fontSize: 12)),
+          const SizedBox(height: 12),
+          SizedBox(width: double.infinity, child: FilledButton(
+            onPressed: _busy ? null : _connectAccount,
+            child: Text(_busy ? 'Please wait…' : (_connected ? 'Reconnect account' : 'Connect account')),
+          )),
+        ]),
+      ),
+      const SizedBox(height: 12),
+      ListTile(contentPadding: EdgeInsets.zero, leading: const Icon(CupertinoIcons.refresh), title: const Text('Rescan device music'), onTap: _loadDeviceLibrary),
+    ]),
+  );
 
-  Widget _featured() => GestureDetector(
-        onTap: () => _playTrack(0),
-        child: Container(
-          height: 360,
-          clipBehavior: Clip.antiAlias,
-          decoration: BoxDecoration(borderRadius: BorderRadius.circular(27), gradient: const LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: [Color(0xFF5B284E), Color(0xFF171B39), Color(0xFF101014)])),
-          child: Stack(children: [
-            Positioned(right: -38, top: 24, child: Transform.rotate(angle: -.13, child: Container(width: 260, height: 260, decoration: BoxDecoration(borderRadius: BorderRadius.circular(35), gradient: const LinearGradient(colors: [Color(0xFFFFA17A), Color(0xFF8D3D75), Color(0xFF202A60)]), boxShadow: [BoxShadow(color: Colors.black.withValues(alpha: .3), blurRadius: 45)])))),
-            Positioned(left: 22, bottom: 23, right: 22, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Container(padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6), decoration: BoxDecoration(color: Colors.white.withValues(alpha: .13), borderRadius: BorderRadius.circular(30)), child: const Text('FLARE EXCLUSIVE MIX', style: TextStyle(fontSize: 9, letterSpacing: 1.7, fontWeight: FontWeight.w800))),
-              const SizedBox(height: 12),
-              const Text('A little\\nmore feeling.', style: TextStyle(fontSize: 36, height: 1.02, letterSpacing: -1.4, fontWeight: FontWeight.w800)),
-              const SizedBox(height: 9),
-              const Text('A collection for wherever the night takes you.', style: TextStyle(color: Colors.white70, fontSize: 12)),
-              const SizedBox(height: 17),
-              Row(children: [
-                const Icon(CupertinoIcons.play_fill, size: 13),
-                const SizedBox(width: 8),
-                const Text('PLAY MIX', style: TextStyle(fontSize: 10, letterSpacing: 1.6, fontWeight: FontWeight.w800)),
-                const Spacer(),
-                const Icon(CupertinoIcons.ellipsis, size: 22),
-              ]),
-            ])),
-          ]),
-        ),
-      );
+
 
   Widget _bottomDock() => ClipRRect(
-        borderRadius: BorderRadius.circular(28),
-        child: BackdropFilter(
-          filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-          child: Container(
-            decoration: BoxDecoration(color: const Color(0xDD202024), borderRadius: BorderRadius.circular(28), border: Border.all(color: Colors.white.withValues(alpha: .10))),
-            padding: const EdgeInsets.fromLTRB(8, 8, 8, 8),
-            child: Column(mainAxisSize: MainAxisSize.min, children: [
-              if (true)
-                GestureDetector(
-                  onTap: () => setState(() => _showPlayer = true),
-                  child: Padding(
-                    padding: const EdgeInsets.fromLTRB(5, 1, 5, 9),
-                    child: Row(children: [
-                      _art(tracks[_current], size: 38, radius: 8),
-                      const SizedBox(width: 11),
-                      Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                        Text(_nativeTitle.isNotEmpty ? _nativeTitle : tracks[_current].title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
-                        Text(_nativeArtist.isNotEmpty ? _nativeArtist : tracks[_current].artist, style: const TextStyle(color: _muted, fontSize: 10)),
-                      ])),
-                      IconButton(onPressed: () { setState(() => _playing = !_playing); _command(_playing ? 'play' : 'pause'); }, icon: Icon(_playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill, size: 19)),
-                      IconButton(onPressed: () { setState(() => _current = (_current + 1) % tracks.length); _command('next'); }, icon: const Icon(CupertinoIcons.forward_end_fill, size: 19)),
-                    ]),
-                  ),
-                ),
-              Row(children: List.generate(4, (i) {
-                final icons = [CupertinoIcons.house_fill, CupertinoIcons.music_note_list, CupertinoIcons.search, CupertinoIcons.person_crop_circle];
-                final labels = ['Listen', 'Library', 'Search', 'For You'];
-                return Expanded(child: GestureDetector(
-                  onTap: () => setState(() => _tab = i),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 220),
-                    padding: const EdgeInsets.symmetric(vertical: 9),
-                    decoration: BoxDecoration(color: _tab == i ? Colors.white.withValues(alpha: .10) : Colors.transparent, borderRadius: BorderRadius.circular(18)),
-                    child: Column(mainAxisSize: MainAxisSize.min, children: [
-                      Icon(icons[i], size: 19, color: _tab == i ? Colors.white : _muted),
-                      const SizedBox(height: 4),
-                      Text(labels[i], style: TextStyle(fontSize: 9, fontWeight: _tab == i ? FontWeight.w700 : FontWeight.w500, color: _tab == i ? Colors.white : _muted)),
-                    ]),
-                  ),
-                ));
-              })),
-            ]),
-          ),
-        ),
-      );
+    borderRadius: BorderRadius.circular(24),
+    child: BackdropFilter(
+      filter: ImageFilter.blur(sigmaX: 18, sigmaY: 18),
+      child: Container(
+        padding: const EdgeInsets.all(6),
+        decoration: BoxDecoration(color: const Color(0xD91B1B20), borderRadius: BorderRadius.circular(24), border: Border.all(color: Colors.white.withValues(alpha: .09))),
+        child: Row(children: List.generate(4, (i) {
+          final icons = [CupertinoIcons.house_fill, CupertinoIcons.music_note_list, CupertinoIcons.search, CupertinoIcons.settings];
+          final labels = ['Home', 'Library', 'Search', 'Settings'];
+          return Expanded(child: GestureDetector(
+            onTap: () => setState(() => _tab = i),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 180),
+              padding: const EdgeInsets.symmetric(vertical: 9),
+              decoration: BoxDecoration(color: _tab == i ? Colors.white.withValues(alpha: .09) : Colors.transparent, borderRadius: BorderRadius.circular(18)),
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icons[i], size: 18, color: _tab == i ? Colors.white : _muted),
+                const SizedBox(height: 3),
+                Text(labels[i], style: TextStyle(fontSize: 9, color: _tab == i ? Colors.white : _muted)),
+              ]),
+            ),
+          ));
+        })),
+      ),
+    ),
+  );
+
 
   Widget _nowPlaying() => Container(
-        color: _ink,
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(24, 12, 24, 22),
-            child: Column(
-              children: [
-                Row(
-                  children: [
-                    IconButton(
-                      onPressed: () => setState(() => _showPlayer = false),
-                      icon: const Icon(CupertinoIcons.chevron_down, size: 23),
-                    ),
-                    const Expanded(
-                      child: Column(children: [
-                        Text('NOW PLAYING', style: TextStyle(fontSize: 9, letterSpacing: 2, color: _muted, fontWeight: FontWeight.w800)),
-                        SizedBox(height: 3),
-                        Text('From your library', style: TextStyle(fontSize: 11, color: Colors.white70)),
-                      ]),
-                    ),
-                    IconButton(onPressed: () {}, icon: const Icon(CupertinoIcons.ellipsis, size: 22)),
-                  ],
-                ),
-                const Spacer(),
-                AspectRatio(
-                  aspectRatio: 1,
-                  child: Container(
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(22),
-                      gradient: LinearGradient(
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                        colors: tracks[_current].colors,
-                      ),
-                      boxShadow: [BoxShadow(color: tracks[_current].colors.first.withValues(alpha: .28), blurRadius: 55, spreadRadius: 2)],
-                    ),
-                    child: Center(child: Icon(CupertinoIcons.waveform, size: 110, color: Colors.white.withValues(alpha: .82))),
-                  ),
-                ),
-                const Spacer(),
-                Row(children: [
-                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(_nativeTitle.isNotEmpty ? _nativeTitle : tracks[_current].title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 23, fontWeight: FontWeight.w800, letterSpacing: -.6)),
-                    const SizedBox(height: 5),
-                    Text(_nativeArtist.isNotEmpty ? _nativeArtist : tracks[_current].artist, style: const TextStyle(color: _muted, fontSize: 14)),
-                  ])),
-                  IconButton(onPressed: () {}, icon: const Icon(CupertinoIcons.heart, color: Colors.white70, size: 23)),
-                ]),
-                const SizedBox(height: 20),
-                SliderTheme(
-                  data: SliderTheme.of(context).copyWith(
-                    trackHeight: 3,
-                    thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 5),
-                    overlayShape: SliderComponentShape.noOverlay,
-                    activeTrackColor: Colors.white,
-                    inactiveTrackColor: Colors.white24,
-                    thumbColor: Colors.white,
-                  ),
-                  child: Slider(value: .38, onChanged: (_) {}),
-                ),
-                const Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  Text('1:24', style: TextStyle(color: _muted, fontSize: 10)),
-                  Text('3:42', style: TextStyle(color: _muted, fontSize: 10)),
-                ]),
-                const SizedBox(height: 18),
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [
-                  IconButton(onPressed: () {}, icon: const Icon(CupertinoIcons.shuffle, color: _muted, size: 21)),
-                  IconButton(onPressed: () { setState(() => _current = (_current - 1 + tracks.length) % tracks.length); _command('previous'); }, icon: const Icon(CupertinoIcons.backward_end_fill, size: 28)),
-                  GestureDetector(
-                    onTap: () {
-                      setState(() => _playing = !_playing);
-                      _command(_playing ? 'play' : 'pause');
-                    },
-                    child: Container(
-                      width: 68, height: 68,
-                      decoration: const BoxDecoration(color: Colors.white, shape: BoxShape.circle),
-                      child: Icon(_playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill, color: _ink, size: 27),
-                    ),
-                  ),
-                  IconButton(onPressed: () { setState(() => _current = (_current + 1) % tracks.length); _command('next'); }, icon: const Icon(CupertinoIcons.forward_end_fill, size: 28)),
-                  IconButton(onPressed: () {}, icon: const Icon(CupertinoIcons.list_bullet, color: _muted, size: 21)),
-                ]),
-                const SizedBox(height: 20),
-                Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: const [
-                  Icon(Icons.airplay, color: _muted, size: 19),
-                  Icon(CupertinoIcons.quote_bubble, color: _muted, size: 19),
-                  Icon(CupertinoIcons.list_bullet_below_rectangle, color: _muted, size: 19),
-                ]),
-              ],
-            ),
+    color: _ink,
+    child: SafeArea(child: Padding(
+      padding: const EdgeInsets.fromLTRB(20, 10, 20, 20),
+      child: Column(children: [
+        Row(children: [
+          IconButton(onPressed: () => setState(() => _showPlayer = false), icon: const Icon(CupertinoIcons.chevron_down)),
+          const Expanded(child: Text('NOW PLAYING', textAlign: TextAlign.center, style: TextStyle(color: _muted, fontSize: 10, letterSpacing: 2, fontWeight: FontWeight.w800))),
+          const SizedBox(width: 44),
+        ]),
+        const Spacer(),
+        Container(width: double.infinity, height: 270, decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(24)), child: const Center(child: Icon(CupertinoIcons.waveform, color: _accent, size: 100))),
+        const Spacer(),
+        Align(alignment: Alignment.centerLeft, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Text(_nativeTitle.isEmpty ? 'Nothing playing' : _nativeTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 5),
+          Text(_nativeArtist, style: const TextStyle(color: _muted, fontSize: 13)),
+        ])),
+        const SizedBox(height: 18),
+        Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+          IconButton(onPressed: () => _command('previous'), icon: const Icon(CupertinoIcons.backward_end_fill, size: 27)),
+          IconButton.filled(
+            onPressed: () { setState(() => _playing = !_playing); _command(_playing ? 'play' : 'pause'); },
+            icon: Icon(_playing ? CupertinoIcons.pause_fill : CupertinoIcons.play_fill),
+            style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: _ink, padding: const EdgeInsets.all(17)),
           ),
-        ),
-      );
-
-  Widget _trackRow(Track track, int index) => GestureDetector(
-        onTap: () => _playTrack(index),
-        child: Row(children: [
-          _art(track, size: 52, radius: 11),
-          const SizedBox(width: 13),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(track.title, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13)),
-            const SizedBox(height: 4),
-            Text(track.artist, style: const TextStyle(color: _muted, fontSize: 11)),
-          ])),
-          const Icon(CupertinoIcons.ellipsis, color: _muted),
+          IconButton(onPressed: () => _command('next'), icon: const Icon(CupertinoIcons.forward_end_fill, size: 27)),
         ]),
-      );
+      ]),
+    )),
+  );
 
-  Widget _art(Track track, {double size = 100, double? radius}) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          borderRadius: BorderRadius.circular(radius ?? 15),
-          gradient: LinearGradient(begin: Alignment.topLeft, end: Alignment.bottomRight, colors: track.colors),
-        ),
-        child: Center(child: Icon(CupertinoIcons.waveform, color: Colors.white.withValues(alpha: .8), size: size * .38)),
-      );
 
-  Widget _avatar() => Container(width: 42, height: 42, decoration: BoxDecoration(shape: BoxShape.circle, color: _surface, border: Border.all(color: Colors.white12)), child: const Icon(CupertinoIcons.person_fill, size: 18, color: Colors.white70));
 
-  Widget _sectionTitle(String title, String action) => Row(children: [
-        Expanded(child: Text(title, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w800, letterSpacing: -.5))),
-        Text(action, style: const TextStyle(color: _accent, fontSize: 9, fontWeight: FontWeight.w800, letterSpacing: 1.1)),
-      ]);
 
-  Widget _filterChip(String label) => Container(padding: const EdgeInsets.symmetric(horizontal: 15, vertical: 9), decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(30)), child: Text(label, style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600)));
-
-  Widget _libraryTile(IconData icon, String title, String subtitle) => Padding(
-        padding: const EdgeInsets.only(bottom: 19),
-        child: Row(children: [
-          Container(width: 48, height: 48, decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(14)), child: Icon(icon, color: Colors.white70, size: 20)),
-          const SizedBox(width: 14),
-          Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-            Text(title, style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
-            const SizedBox(height: 4),
-            Text(subtitle, style: const TextStyle(color: _muted, fontSize: 11)),
-          ])),
-          const Icon(CupertinoIcons.chevron_right, color: _muted, size: 16),
-        ]),
-      );
 }
 
 class _CategoryCard extends StatelessWidget {
