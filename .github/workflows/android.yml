@@ -52,6 +52,13 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.13'
+      - name: Generate Flutter add-to-app module
+        run: |
+          flutter create --template module --org com.xin.flaremusic flutter_module
+          cp flutter/pubspec.yaml flutter_module/pubspec.yaml
+          cp flutter/lib/main.dart flutter_module/lib/main.dart
+          cd flutter_module
+          flutter pub get
       - name: Build debug APK
         run: gradle assembleDebug
       - name: Verify APK version and signing certificate
