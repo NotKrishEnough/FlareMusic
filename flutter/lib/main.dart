@@ -315,7 +315,7 @@ class _FlareShellState extends State<FlareShell> {
             _libraryTile(CupertinoIcons.heart, 'Loved songs', 'Your favourites'),
             _libraryTile(CupertinoIcons.clock, 'Recently played', 'Pick up where you left off'),
             _libraryTile(CupertinoIcons.waveform, 'Listening history', 'Your recent listening'),
-            _libraryTile(CupertinoIcons.gearshape, 'Settings', 'Personalise your experience'),
+            _libraryTile(CupertinoIcons.settings, 'Settings', 'Personalise your experience'),
           ]),
         ),
       );
@@ -478,7 +478,7 @@ class _FlareShellState extends State<FlareShell> {
                 ]),
                 const SizedBox(height: 20),
                 Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: const [
-                  Icon(CupertinoIcons.airplayaudio, color: _muted, size: 19),
+                  Icon(Icons.airplay, color: _muted, size: 19),
                   Icon(CupertinoIcons.quote_bubble, color: _muted, size: 19),
                   Icon(CupertinoIcons.list_bullet_below_rectangle, color: _muted, size: 19),
                 ]),
