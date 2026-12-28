@@ -492,7 +492,7 @@ class _FlareShellState extends State<FlareShell> {
   Widget _nowPlaying() => LayoutBuilder(
     builder: (context, constraints) {
       final compact = constraints.maxHeight < 700;
-      final artworkSize = (constraints.maxWidth - 44).clamp(220.0, 430.0);
+      final artworkSize = (constraints.maxWidth - 44).clamp(220.0, 430.0).toDouble();
       final artworkUri = _nativeArtwork;
       final hasArtwork = artworkUri.startsWith('http') || artworkUri.startsWith('content:');
       return Stack(
