@@ -43,6 +43,9 @@ class FlareShell extends StatefulWidget {
 class _FlareShellState extends State<FlareShell> {
   int _tab = 0;
   bool _playing = false;
+  bool _shuffle = false;
+  bool _repeat = false;
+  String _nativeArtwork = '';
   int _positionMs = 0;
   int _durationMs = 0;
   Timer? _progressTimer;
@@ -71,6 +74,12 @@ class _FlareShellState extends State<FlareShell> {
           _nativeTitle = state['title']?.toString() ?? '';
           _nativeArtist = state['artist']?.toString() ?? '';
           _playing = state['playing'] == true;
+        _shuffle = state['shuffle'] == true;
+        _repeat = state['repeat'] == true;
+        _nativeArtwork = state['artworkUri']?.toString() ?? '';
+          _shuffle = state['shuffle'] == true;
+          _repeat = state['repeat'] == true;
+          _nativeArtwork = state['artworkUri']?.toString() ?? '';
         _positionMs = (state['positionMs'] as num?)?.toInt() ?? 0;
         _durationMs = (state['durationMs'] as num?)?.toInt() ?? 0;
           _positionMs = (state['positionMs'] as num?)?.toInt() ?? 0;
@@ -495,7 +504,7 @@ class _FlareShellState extends State<FlareShell> {
           const SizedBox(width: 44),
         ]),
         const Spacer(),
-        Container(width: double.infinity, height: 270, decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(24)), child: const Center(child: Icon(CupertinoIcons.waveform, color: _accent, size: 100))),
+        Container(width: double.infinity, height: 270, decoration: BoxDecoration(color: _surface, borderRadius: BorderRadius.circular(24)), clipBehavior: Clip.antiAlias, child: _nativeArtwork.isEmpty ? const Center(child: Icon(CupertinoIcons.waveform, color: _accent, size: 100)) : Image.network(_nativeArtwork, fit: BoxFit.cover, errorBuilder: (_, __, ___) => const Center(child: Icon(CupertinoIcons.waveform, color: _accent, size: 100)))),
         const Spacer(),
         Align(alignment: Alignment.centerLeft, child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(_nativeTitle.isEmpty ? 'Nothing playing' : _nativeTitle, maxLines: 1, overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
@@ -516,6 +525,7 @@ class _FlareShellState extends State<FlareShell> {
         ])),
         const SizedBox(height: 12),
         Row(mainAxisAlignment: MainAxisAlignment.spaceEvenly, children: [
+          IconButton(onPressed: () => _command('toggleShuffle'), icon: Icon(CupertinoIcons.shuffle, color: _shuffle ? _accent : _muted, size: 19)),
           IconButton(onPressed: () => _command('previous'), icon: const Icon(CupertinoIcons.backward_end_fill, size: 27)),
           IconButton.filled(
             onPressed: () { setState(() => _playing = !_playing); _command(_playing ? 'play' : 'pause'); },
@@ -523,6 +533,7 @@ class _FlareShellState extends State<FlareShell> {
             style: IconButton.styleFrom(backgroundColor: Colors.white, foregroundColor: _ink, padding: const EdgeInsets.all(17)),
           ),
           IconButton(onPressed: () => _command('next'), icon: const Icon(CupertinoIcons.forward_end_fill, size: 27)),
+          IconButton(onPressed: () => _command('toggleRepeat'), icon: Icon(CupertinoIcons.repeat, color: _repeat ? _accent : _muted, size: 19)),
         ]),
       ]),
     )),
