@@ -186,6 +186,7 @@ class PremiumPlayerActivity : FlutterActivity() {
             "title" to (metadata.title?.toString() ?: ""),
             "artist" to (metadata.artist?.toString() ?: ""),
             "album" to (metadata.albumTitle?.toString() ?: ""),
+            "artworkUri" to metadata.artworkUri?.toString(),
             "playing" to player.isPlaying,
             "positionMs" to player.currentPosition,
             "durationMs" to player.duration.takeIf { it >= 0 } ,
